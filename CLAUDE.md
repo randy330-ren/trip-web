@@ -117,13 +117,14 @@
   - ⬜ 3d：**基準／結算幣別參數化**（`ledger.js`／`ledger-core.js` 的 `TWD`、`JPY`、匯率 API、規則中的 `TWD`）；目前新旅程固定台幣基準、日圓結算。
 - ⬜ 第 4 階段：封存旅程、完整備份匯出與還原（含路線、記帳等，不只行程設定）、整趟旅程刪除。（旅程列表與切換、標題與 manifest 隨旅程，已在 3b 完成。）
 
-- 🟡 安全清理（PR #52 開啟中，合併後改 ✅）：規則移除舊管理員信箱（管理員只認 `admins` 名單）、移除根目錄 25 個舊節點的規則（資料仍在但無法讀寫）、`secrets` 改為只有「加入過至少一趟旅程」（`user_trips/{uid}` 存在）的人可讀。**未改任何網站程式碼**。
+- ✅ 安全清理（PR #52，已合併；下方「使用者要手動做」的項目完成與否由使用者自行確認）：規則移除舊管理員信箱（管理員只認 `admins` 名單）、移除根目錄 25 個舊節點的規則（資料仍在但無法讀寫）、`secrets` 改為只有「加入過至少一趟旅程」（`user_trips/{uid}` 存在）的人可讀。**未改任何網站程式碼**。
   - **使用者要手動做**：①先匯出完整備份 → ②貼上新規則並發布、測試鳥取（登入、編輯、傳照片、記帳）→ ③Authentication 刪除舊帳號 `sanin-editor-2026@trip.local` → ④後台刪除根目錄舊資料（`trip_content`、`ledger`、`ledger_personal`、`map_spots`、`trip_notes`、`meal_links`、`route_steps`、`todos`、`todo_done`、`todos_personal`、`settings`、`members`、`presence`、`day_photos`、`highlights`、`buys`、`buy_done`、`buys_personal`、`img_del`、`draws`、`geo`、`hl_react`、`hl_comments`、`hl_rts`、`hl_award`；**保留 `secrets`、`trips`、`user_trips`、`creators`、`config`**）→ ⑤選擇性刪除 `trips/tottori/itinerary`、`route_steps_backup`。
   - 已知限制：任何成員的瀏覽器都能取得圖床金鑰（純前端上傳的限制）；某趟旅程的管理員名單變空時，只能從後台手動補 `admins/{uid}`。
 
+- ✅ 風格切換（手繪／和風，PR #53～#58，已合併）：會員膠囊選單「🎨 風格」跳出視窗選擇，選擇存在本機 `localStorage.lgStyle`，預設和風。以 `html[data-lg-style="hand"]` 加 `on-hand` 標記（`HAND_PAGES` 含所有分頁）覆蓋顏色、粗黑框、粉彩色；樣式分散在 `index.html`（全站、行程、地圖、餐食、更多、視窗）、`ledger.css`（記帳）、`hl.css`（花絮）。改動這些檔案時要連動 `LEDGER_V`／`HL_V` 版本號。瀏覽器網址列顏色（`theme-color`）隨風格切換。載入畫面不分風格，統一奶油底。
+- 🟡 App 改名與新圖示（PR #59 開啟中，合併後改 ✅）：App 名稱統一為「途gether」（`manifest.json`、動態 manifest、預設標題；各旅程自己的標題與分頁標題維持旅程名稱）；圖示換成紙飛機飛向地圖釘（`icon-512/192/180.png`，圖案縮至 82% 保留圓形裁切安全區，`apple-touch-icon` 用 180）；載入畫面用 `sp-pin/plane/cloud/star.png`（從圖裁出的透明小圖）＋曲線虛線，紙飛機以 CSS `offset-path` 沿曲線飛。**已安裝的 PWA 不會自動更新名稱與圖示，需刪除主畫面圖示後重新加入。**修正：選手繪後開啟 app 不需切換頁面即生效（`<head>` 提早套用標記）。
+
 **待清理**
-- **App 名稱與圖示更換**（已可切換多旅程，不應再叫鳥取）：改 `manifest.json` 名稱、`icon-192.png`／`icon-512.png`、開啟畫面與頁面標題預設文字。新名稱與圖示待使用者決定／提供。注意已安裝的 PWA 不會自動更新名稱與圖示，需刪除後重新加入主畫面。
-- 風格切換（記帳頁「和風／手繪」）已做，之後再擴到其他頁面（行程、地圖、心情、互動）。
 - 備份檔 `jp-tottori-default-rtdb-export.json` 請另存雲端硬碟或電腦，勿只留手機。
 
-**下一步建議順序**：實測新旅程建立與匯入 → 完成安全清理（PR #52 與手動清理）→ 第 4 階段備份與封存 → 3d 幣別參數化（有旅程需要其他幣別時再做）。
+**下一步建議順序**：合併 PR #59 並請朋友重新加入主畫面 → 實測新旅程建立與匯入 → 第 4 階段備份與封存 → 3d 幣別參數化（有旅程需要其他幣別時再做）。
