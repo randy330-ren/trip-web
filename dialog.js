@@ -15,8 +15,8 @@
             + '.dlg-box{width:100%;max-width:20rem;max-height:88vh;overflow-y:auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.3);animation:dlgIn .15s ease-out;color:#374151}'
             + '.dlg-msg{font-size:14px;line-height:1.65;white-space:pre-line;word-break:break-word;font-weight:600}'
             + '.dlg-in{display:block;width:100%;margin-top:12px;padding:9px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;color:#111827;background:#fff}'
-            + '.dlg-acts{display:flex;gap:8px;margin-top:16px}'
-            + '.dlg-acts button{flex:1;padding:10px 0;border-radius:12px;font-size:14px;font-weight:700}'
+            + '.dlg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}'
+            + '.dlg-acts button{flex:1 1 40%;padding:10px 0;border-radius:12px;font-size:14px;font-weight:700}'
             + '.dlg-no{background:#f3f4f6;color:#4b5563}.dlg-yes{background:#3b4d43;color:#fff}.dlg-yes.danger{background:#dc2626}'
             + 'html[data-lg-style="hand"].on-hand .dlg-box{border:3px solid #3a3535;box-shadow:3px 4px 0 #3a3535;background:#fffaf0;color:#3a3535}'
             + 'html[data-lg-style="hand"].on-hand .dlg-acts button,html[data-lg-style="hand"].on-hand .dlg-in{border:2.5px solid #3a3535;box-shadow:2px 3px 0 #3a3535}'
@@ -59,6 +59,14 @@
             yes.className = 'dlg-yes' + (o.danger ? ' danger' : '');
             yes.textContent = o.ok || '確定';
             if (!o.noCancel) acts.appendChild(no);
+            if (o.third) {
+                const th = document.createElement('button');
+                th.type = 'button';
+                th.className = 'dlg-no';
+                th.textContent = o.third;
+                th.addEventListener('click', () => done('third'));
+                acts.appendChild(th);
+            }
             acts.appendChild(yes);
             box.appendChild(acts);
             mask.appendChild(box);

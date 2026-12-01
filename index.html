@@ -419,6 +419,7 @@
         .dr-list { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
         .dr-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #e5e0d6; font-size: 14px; font-weight: 700; color: #3b4d43; text-align: left; }
         .dr-row.hidden, #dr-admin.hidden { display: none; }
+        .dr-row:disabled { opacity: .6; }
         #dr-admin { display: flex; flex-direction: column; gap: 8px; }
         .dr-sec { font-size: 11px; font-weight: 700; color: #a39a8e; padding: 6px 2px 0; }
         .dr-out { margin-top: auto; padding: 14px; text-align: center; font-size: 15px; font-weight: 700; color: #3b4d43; text-decoration: underline; }
@@ -898,7 +899,8 @@
             <div class="dr-list">
                 <button type="button" class="dr-row" onclick="closeDrawer();openTripPicker();">🧳 切換旅程</button>
                 <button type="button" class="dr-row" onclick="closeDrawer();changeMemberName();">🪪 修改名稱</button>
-                <button type="button" class="dr-row" onclick="closeDrawer();changeMemberPassword();">🔑 修改密碼</button>
+                <button id="dr-pw" type="button" class="dr-row" onclick="closeDrawer();changeMemberPassword();">🔑 修改密碼</button>
+                <button id="dr-google" type="button" class="dr-row hidden" onclick="closeDrawer();linkGoogle();">🔗 綁定 Google 帳號</button>
                 <button id="dr-become-admin" type="button" class="dr-row hidden" onclick="closeDrawer();openPasswordModal();">✏️ 成為管理員</button>
                 <div id="dr-admin" class="hidden">
                     <p class="dr-sec">管理員</p>
@@ -1002,6 +1004,9 @@
                 <button id="member-submit-btn" onclick="submitMember()"
                     class="flex-1 bg-[#3b4d43] text-white rounded-lg py-2 text-xs font-bold">登入</button>
             </div>
+            <button type="button" onclick="googleSignIn()"
+                class="w-full mt-2 bg-white border border-gray-300 text-gray-700 rounded-lg py-2 text-xs font-bold">用 Google 登入</button>
+            <p class="text-[10px] text-gray-400 mt-1.5 leading-relaxed">已有帳號的人，請先用名稱與密碼登入，再到左上角齒輪選單「綁定 Google」，之後就能直接用 Google 登入。</p>
             <button onclick="toggleFullscreen()" class="fs-btn hidden w-full mt-2 bg-gray-50 text-gray-600 rounded-lg py-2 text-xs font-bold"></button>
         </div>
     </div>
@@ -1317,7 +1322,7 @@
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyA-CNXTUTb5GKHQnrNJHPOwWUlzzVLOKgc",
-            authDomain: "jp-tottori.firebaseapp.com",
+            authDomain: "jp-tottori.web.app",
             projectId: "jp-tottori",
             storageBucket: "jp-tottori.firebasestorage.app",
             messagingSenderId: "751992600223",
@@ -1766,6 +1771,7 @@
         }
         // 確認是成員後：登記到「我的旅程」；非內建旅程再同步旅程資料（變了就存下來並重新整理一次）
         function onMemberConfirmed(user) {
+            offerGoogleLink(user);
             if (!TRIP.placeholder) db.ref('user_trips/' + user.uid + '/' + TRIP_ID).set({ name: TRIP.pageTitle, ts: TS() }).catch(() => { });
             if (BUNDLED) return;
             const fail = (why) => { if (TRIP.placeholder && auth.currentUser === user) showGate('nometa', why); };
@@ -1935,6 +1941,64 @@
             document.getElementById('member-submit-btn').textContent = mode === 'register' ? '註冊' : '登入';
             document.getElementById('member-error').classList.add('hidden');
         };
+        function hasProv(u, id) { return !!u && (u.providerData || []).some(x => x && x.providerId === id); }
+        const gProv = () => new firebase.auth.GoogleAuthProvider();
+        const gQuiet = (e) => e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request');
+        const gFallback = (e) => e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment');
+        const gErr = (e) => e.code === 'auth/unauthorized-domain' ? '這個網址尚未授權 Google 登入（預覽網址無法使用）。' : e.code === 'auth/operation-not-allowed' ? '尚未啟用 Google 登入，請聯絡管理員。' : e.code === 'auth/credential-already-in-use' ? '這個 Google 帳號已經是另一個帳號了，無法再綁定。' : (e.message || '請稍後再試。');
+        const gStandalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+        async function gAfterSignIn(cred) {
+            const u = cred.user;
+            if (!(cred.additionalUserInfo && cred.additionalUserInfo.isNewUser)) { location.reload(); return; }
+            const back = async () => { try { await u.delete(); } catch (e) { } try { await auth.signOut(); } catch (e) { } };
+            const isNew = await ask('這個 Google 帳號還沒有綁定任何帳號。\n\n你是已經有舊帳號的人嗎？舊帳號請先用名稱與密碼登入，再到齒輪選單綁定 Google。', { ok: '我是新朋友，繼續', cancel: '我有舊帳號' });
+            if (!isNew) { await back(); await say('已取消這次 Google 登入。請用舊帳號的名稱與密碼登入後，再綁定 Google。'); return; }
+            const name = ((await askText('請取一個顯示名稱（預設是你的 Google 名字，可以修改）：', { def: u.displayName || '' })) || '').trim().slice(0, 30);
+            if (!name) { await back(); return; }
+            try { await u.updateProfile({ displayName: name }); } catch (e) { }
+            location.reload();
+        }
+        window.googleSignIn = async function () {
+            try {
+                if (gStandalone()) { await auth.signInWithRedirect(gProv()); return; }
+                await gAfterSignIn(await auth.signInWithPopup(gProv()));
+            } catch (e) {
+                if (gQuiet(e)) return;
+                if (gFallback(e)) { try { await auth.signInWithRedirect(gProv()); return; } catch (e2) { e = e2; } }
+                notify('Google 登入失敗：' + gErr(e));
+            }
+        };
+        window.linkGoogle = async function () {
+            const u = auth.currentUser;
+            if (!u || hasProv(u, 'google.com')) return;
+            try {
+                if (gStandalone()) { await u.linkWithRedirect(gProv()); return; }
+                await u.linkWithPopup(gProv());
+                refreshIdentity();
+                notify('✨ 已綁定 Google，下次可以直接用 Google 登入');
+            } catch (e) {
+                if (gQuiet(e)) return;
+                if (gFallback(e)) { try { await u.linkWithRedirect(gProv()); return; } catch (e2) { e = e2; } }
+                notify('綁定失敗：' + gErr(e));
+            }
+        };
+        auth.getRedirectResult().then((r) => {
+            if (!r || !r.user) return;
+            if (r.operationType === 'link') { refreshIdentity(); notify('✨ 已綁定 Google，下次可以直接用 Google 登入'); }
+            else gAfterSignIn(r);
+        }).catch((e) => { if (!gQuiet(e)) notify('Google 登入失敗：' + gErr(e)); });
+        function offerGoogleLink(user) {
+            let skip = false;
+            try { skip = localStorage.getItem('gLinkAsk') === 'never' || sessionStorage.getItem('gLinkAsked') === '1'; } catch (e) { }
+            if (skip || !hasProv(user, 'password') || hasProv(user, 'google.com')) return;
+            try { sessionStorage.setItem('gLinkAsked', '1'); } catch (e) { }
+            setTimeout(async () => {
+                if (auth.currentUser !== user) return;
+                const r = await ask('要綁定 Google 帳號嗎？\n\n綁定後，下次可以直接按「用 Google 登入」，不用再輸入名稱和密碼。原本的帳號和資料都會保留。', { ok: '綁定', cancel: '之後再說', third: '不再提醒' });
+                if (r === 'third') { try { localStorage.setItem('gLinkAsk', 'never'); } catch (e) { } }
+                else if (r) linkGoogle();
+            }, 1500);
+        }
         window.submitMember = function () {
             const name = document.getElementById('member-name-input').value.trim();
             const pw = document.getElementById('member-password-input').value;
@@ -2080,6 +2144,7 @@
         };
         window.changeMemberPassword = async function () {
             if (!isMember) return;
+            if (!hasProv(auth.currentUser, 'password')) { say('這個帳號是用 Google 登入，沒有密碼可以修改。'); return; }
             const current = await askText('請輸入目前密碼以驗證身份：', { type: 'password' });
             if (!current) return;
             const user = auth.currentUser;
@@ -2095,6 +2160,17 @@
 
         window.changeMemberName = async function () {
             if (!isMember) return;
+            if (hasProv(auth.currentUser, 'google.com')) {
+                const nn = ((await askText('請輸入新的顯示名稱：', { def: currentUserName })) || '').trim().slice(0, 30);
+                if (!nn || nn === currentUserName) return;
+                try {
+                    await auth.currentUser.updateProfile({ displayName: nn });
+                    startMemberSession(auth.currentUser);
+                    refreshIdentity();
+                    notify('✨ 名稱修改成功！');
+                } catch (e) { notify('修改失敗：' + e.message); }
+                return;
+            }
             const current = await askText('請輸入目前密碼以驗證身份：', { type: 'password' });
             if (!current) return;
             const user = auth.currentUser;
@@ -2155,6 +2231,11 @@
             document.getElementById('dr-admin').classList.toggle('hidden', !adminUser);
             document.getElementById('dr-become-admin').classList.toggle('hidden', !!adminUser || !isMember);
             document.getElementById('dr-name').textContent = currentUserName;
+            const gb = document.getElementById('dr-google');
+            gb.classList.toggle('hidden', !isMember);
+            gb.disabled = hasProv(memberUser, 'google.com');
+            gb.textContent = gb.disabled ? '✅ 已綁定 Google' : '🔗 綁定 Google 帳號';
+            document.getElementById('dr-pw').classList.toggle('hidden', !!memberUser && !hasProv(memberUser, 'password'));
             document.getElementById('dr-trip').textContent = TRIP.pageTitle || '';
             document.getElementById('dr-role').textContent = adminUser ? (readMode ? '管理員・閱讀中' : '管理員・編輯中') : '成員';
             syncSaveBtn();
