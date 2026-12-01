@@ -227,8 +227,10 @@
         #site-header.hc { padding-top: 14px; padding-bottom: 14px; }
         #site-header.hc #site-eyebrow, #site-header.hc #site-subtitle { display: none; }
         #site-header.hc #site-title { line-height: 24px; margin-top: 0; }
-        #site-header.hc #nt-bell { top: 7px; }
+        #site-header.hc #nt-bell, #site-header.hc #dr-gear { top: 7px; }
         #nt-bell { position: absolute; top: .55rem; right: .7rem; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        #dr-gear { position: absolute; z-index: 1; top: .55rem; left: .7rem; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        #dr-gear.hidden { display: none; }
         #nt-bell b { position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #d97706; color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; }
         #nt-bell b:empty { display: none; }
         #nt-bell.fb { animation: ntFlash .9s ease-in-out infinite; }
@@ -539,6 +541,7 @@
         html[data-lg-style="hand"].on-hand .stay-detail { border-top: 2px dashed #3a3535; color: #3a3535; }
         html[data-lg-style="hand"].on-hand .mp-pin { border: 2.5px solid #3a3535; }
         html[data-lg-style="hand"].on-hand #nt-bell { background: #fff; color: #3a3535; border: 2.5px solid #3a3535; box-shadow: 2px 2px 0 #3a3535; }
+        html[data-lg-style="hand"].on-hand #dr-gear { background: #fff; color: #3a3535; border: 2.5px solid #3a3535; box-shadow: 2px 2px 0 #3a3535; }
         html[data-lg-style="hand"].on-hand #nt-bell b { background: #f5a8a0; color: #3a3535; border: 2px solid #3a3535; }
         html[data-lg-style="hand"].on-hand #page-food .card, html[data-lg-style="hand"].on-hand #page-stays .card { background: #fff; border: 2.5px solid #3a3535; border-radius: 22px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
         html[data-lg-style="hand"].on-hand [id^="food-day"] { background: #fdf0d5; border: 2px solid #3a3535; border-radius: 18px; }
@@ -606,6 +609,7 @@
     <div id="sticky-wrapper" class="sticky top-0 z-50">
         <div id="offline-bar" class="hidden bg-amber-500 text-white text-[11px] font-bold text-center py-1">⚡ 離線中・顯示最後同步資料</div>
         <header id="site-header" class="bg-[#3b4d43] text-white px-4 text-center shadow-md">
+            <button type="button" id="dr-gear" class="hidden" onclick="openDrawer()" aria-label="選單">⚙️</button>
             <button type="button" id="nt-bell" onclick="NOTI.openList()" aria-label="提醒">🔔<b id="nt-bell-n"></b></button>
             <span id="site-eyebrow" class="block text-[10px] tracking-widest uppercase opacity-70"></span>
             <h1 id="site-title" class="text-lg font-bold tracking-wide mt-1" data-key="title"></h1>
@@ -863,7 +867,6 @@
 
     <!-- 編輯控制列（管理員登入後顯示） -->
     <div id="identity-bar" class="fixed left-4 z-50 flex items-end gap-2" style="bottom:calc(4.5rem + max(.5rem, env(safe-area-inset-bottom)))">
-    <button type="button" id="id-tab" class="hidden" onclick="openDrawer()" aria-label="身分選單"><span id="id-tab-admin" class="hidden">✏️</span><span id="id-tab-member" class="hidden">👤<b id="id-tab-name"></b></span></button>
     <button id="add-admin-btn" onclick="openPasswordModal()" class="hidden order-last">✏️ 成為管理員</button>
     <button id="add-member-btn" onclick="openMemberModal()" class="hidden order-last">👤 會員登入</button>
     </div>
@@ -2154,11 +2157,7 @@
             document.getElementById('dr-trip').textContent = TRIP.pageTitle || '';
             document.getElementById('dr-role').textContent = adminUser ? (readMode ? '管理員・閱讀中' : '管理員・編輯中') : '成員';
             syncSaveBtn();
-            document.getElementById('id-tab').classList.toggle('hidden', !(adminUser || isMember));
-            document.getElementById('id-tab-admin').classList.toggle('hidden', !adminUser);
-            document.getElementById('id-tab-member').classList.toggle('hidden', !isMember);
-            const nm = Array.from(isMember ? currentUserName : '');
-            document.getElementById('id-tab-name').textContent = nm.length > 5 ? nm.slice(0, 5).join('') + '…' : nm.join('');
+            document.getElementById('dr-gear').classList.toggle('hidden', !(adminUser || isMember));
             if (!adminUser && !isMember) { idCollapse(); closeDrawer(); }
             const bh = document.getElementById('blank-hint');
             if (bh) bh.classList.toggle('hidden', !(TRIP.blank && adminUser));
@@ -2240,7 +2239,6 @@
     });
     window.openDrawer = () => {
         document.getElementById('drawer').classList.remove('hidden');
-        fadeSet(fadeId, true, fadeId.ms);
     };
     window.closeDrawer = () => document.getElementById('drawer').classList.add('hidden');
     function setReadMode(on) {
@@ -4113,7 +4111,7 @@
             try { localStorage.setItem('hintsDone', JSON.stringify(hintsDone)); } catch (e) { }
             refreshHints();
         };
-        const TOUR_V = '16';
+        const TOUR_V = '17';
         window.tourOpen = function () {
             document.getElementById('tour-prompt').classList.add('hidden');
             (window.TOUR ? Promise.resolve() : loadScript('tutorial.js?v=' + TOUR_V)).then(() => TOUR.start({ canAdmin: !!adminUser, isRead: readMode, setRead: setReadMode })).catch(() => { });
