@@ -583,6 +583,7 @@
         .mp-pinbtn:active { opacity: .8; }
         #mp-wrap.fs .mp-pinbtn, #mp-wrap.fs .mp-hbtn { display: none; }
     </style>
+    <script src="dialog.js"></script>
     <script src="trip-meta.js"></script>
 </head>
 
@@ -1417,14 +1418,14 @@
         document.getElementById('access-body').addEventListener('click', async (e) => {
             const b = e.target.closest('[data-ac]');
             if (!b || !isEditor) return;
-            const act = b.dataset.ac, k = b.dataset.k, fail = (m) => alert((m || '操作失敗') + '，請稍後再試。');
+            const act = b.dataset.ac, k = b.dataset.k, fail = (m) => notify((m || '操作失敗') + '，請稍後再試。');
             if (act === 'copy') { drCopy(k === 'invite' ? ACC.invite : ACC.pw, b); return; }
-            if (act === 'rm') { if (!confirm('確定移除此管理員？')) return; await db.ref('admins/' + k).remove().catch(() => fail()); }
-            else if (act === 'gen') { if (!confirm('確定重新產生？舊的將立即失效。')) return; await db.ref('secret/' + k).set(accRand()).catch(() => fail()); }
+            if (act === 'rm') { if (!await ask('確定移除此管理員？')) return; await db.ref('admins/' + k).remove().catch(() => fail()); }
+            else if (act === 'gen') { if (!await ask('確定重新產生？舊的將立即失效。')) return; await db.ref('secret/' + k).set(accRand()).catch(() => fail()); }
             else if (act === 'set') {
-                const v = (prompt('輸入新的管理員密碼（12～64 字元，建議用長且不易猜的）') || '').trim();
+                const v = (await askText('輸入新的管理員密碼（12～64 字元，建議用長且不易猜的）') || '').trim();
                 if (!v) return;
-                if (v.length < 12 || v.length > 64) { alert('長度需為 12～64 字元。'); return; }
+                if (v.length < 12 || v.length > 64) { notify('長度需為 12～64 字元。'); return; }
                 await db.ref('secret/adminPw').set(v).catch(() => fail());
             }
             loadAccess();
@@ -1434,8 +1435,8 @@
             const r = await openInputModal({ title: '照片張數上限（每人每天）', fields: [{ key: 'n', value: String(MAX_HIGHLIGHTS_PER_DAY), placeholder: '輸入 1～50 的數字' }], submitLabel: '儲存' });
             if (!r) return;
             const n = parseInt(r.n, 10);
-            if (!(n >= 1 && n <= 50)) { alert('請輸入 1～50 的整數'); return; }
-            settingsRef.child('maxHighlightsPerDay').set(n).catch((e) => alert('儲存失敗：' + e.message));
+            if (!(n >= 1 && n <= 50)) { notify('請輸入 1～50 的整數'); return; }
+            settingsRef.child('maxHighlightsPerDay').set(n).catch((e) => notify('儲存失敗：' + e.message));
         };
         let currentUserName = '';
         let currentUserUid = '';
@@ -1459,7 +1460,7 @@
         ['online', 'offline'].forEach(ev => window.addEventListener(ev, updateOfflineBar));
         setTimeout(updateOfflineBar, 5100);
         const OFFLINE_BLOCK = /\b(openAddChoice|addTodo|editTodo|deleteTodo|toggleTodo|addNote|editNote|deleteNote|editRouteStep|deleteRouteStep|editTip|deleteTip|openPhotoOptionsModal|pickDayPhoto|editMapSpot|deleteMapSpot|lightboxEdit|lightboxDelete|openSettingsModal|openPasswordModal|openMemberModal|changeMemberName|changeMemberPassword|migrateRoutes|editManagedPhotoCaption|deleteManagedPhoto)\(/;
-        const offlineAlert = () => alert('目前離線中，連線後再試');
+        const offlineAlert = () => notify('目前離線中，連線後再試');
         window.addEventListener('click', (e) => {
             if (!isOffline()) return;
             const el = e.target.closest('[onclick],[onchange],#save-btn,.meal-edit-btn');
@@ -1545,8 +1546,8 @@
             const a = IM.snap || {}, b = imValues();
             return Object.keys(b).some(k => (a[k] || '') !== (b[k] || ''));
         }
-        window.inputCancel = function () {
-            if (IM.dirtyConfirm && imDirty() && !confirm(IM.dirtyConfirm)) return;
+        window.inputCancel = async function () {
+            if (IM.dirtyConfirm && imDirty() && !await ask(IM.dirtyConfirm)) return;
             closeInputModal();
         };
         const CAT_MAIN = [['none', '一般'], ['food', '餐食'], ['stay', '住宿'], ['spot', '景點'], ['station', '車站']];
@@ -1591,7 +1592,7 @@
                 let r;
                 try { r = await IM.validate(values); } finally { btn.disabled = false; }
                 if (r === false) return;
-                if (typeof r === 'string') { alert(r); return; }
+                if (typeof r === 'string') { notify(r); return; }
                 if (r && typeof r === 'object') Object.assign(values, r);
             }
             closeInputModal(values);
@@ -1839,7 +1840,7 @@
         let IMP = null;
         window.openImportModal = function () {
             if (!isEditor) return;
-            if (BUNDLED) { alert('內建旅程的資料寫在程式裡，無法匯入。請用「建立新旅程」。'); return; }
+            if (BUNDLED) { notify('內建旅程的資料寫在程式裡，無法匯入。請用「建立新旅程」。'); return; }
             IMP = null; gid('imp-result').innerHTML = ''; gid('imp-json').value = ''; gid('imp-reset').checked = false;
             gid('settings-modal').classList.add('hidden');
             lockScroll();
@@ -1860,7 +1861,7 @@
         };
         window.runImport = async function () {
             if (!isEditor || !IMP && !checkImport()) return;
-            if (!confirm('確定匯入？目前的旅程資料會先下載成備份檔。')) return;
+            if (!await ask('確定匯入？目前的旅程資料會先下載成備份檔。')) return;
             try {
                 const nodes = gid('imp-reset').checked ? ['route_steps', 'trip_content', 'trip_notes', 'meal_links'] : [];
                 const old = { meta: (await db.ref('meta').once('value')).val() };
@@ -1871,7 +1872,7 @@
                 await db.ref().update(up);
                 try { localStorage.setItem('meta_' + TRIP_ID, JSON.stringify(IMP)); } catch (e) { }
                 location.reload();
-            } catch (e) { alert('匯入失敗：' + (e.code === 'PERMISSION_DENIED' ? '沒有權限（需要是這趟旅程的管理員）' : e.message)); }
+            } catch (e) { notify('匯入失敗：' + (e.code === 'PERMISSION_DENIED' ? '沒有權限（需要是這趟旅程的管理員）' : e.message)); }
         };
         window.openTripPicker = async function () {
             const u = auth.currentUser;
@@ -1889,8 +1890,8 @@
             document.getElementById('trip-modal').classList.add('hidden');
             unlockScroll();
         };
-        window.goTrip = function (id) {
-            if (!/^[a-z0-9][a-z0-9-]{2,19}$/.test(id) || !leaveOk('切換旅程')) return;
+        window.goTrip = async function (id) {
+            if (!/^[a-z0-9][a-z0-9-]{2,19}$/.test(id) || !await leaveOk('切換旅程')) return;
             location.href = location.pathname + '?trip=' + id;
         };
         auth.onAuthStateChanged((user) => {
@@ -2059,9 +2060,9 @@
             }).join('');
         }
         function markImgDeleted(id) { manageDb().ref('img_del/' + id).update({ deleted: true }).catch(() => { }); }
-        window.deleteManagedPhoto = function (id) {
-            if (!managePhotosCtx || !confirm('確定要刪除這張圖片嗎？')) return;
-            managePhotosRef().child(id).remove().then(() => { markImgDeleted(id); renderManagePhotosList(); }).catch((e) => alert('刪除失敗：' + e.message));
+        window.deleteManagedPhoto = async function (id) {
+            if (!managePhotosCtx || !await ask('確定要刪除這張圖片嗎？')) return;
+            managePhotosRef().child(id).remove().then(() => { markImgDeleted(id); renderManagePhotosList(); }).catch((e) => notify('刪除失敗：' + e.message));
         };
         window.editManagedPhotoCaption = async function (id) {
             if (!managePhotosCtx) return;
@@ -2072,34 +2073,34 @@
             try {
                 await managePhotosRef().child(id).update({ caption: result.caption || '' });
             } catch (e) {
-                alert('儲存失敗：' + (e.code === 'PERMISSION_DENIED' ? '這張是舊照片，請刪除後重新上傳。' : e.message));
+                notify('儲存失敗：' + (e.code === 'PERMISSION_DENIED' ? '這張是舊照片，請刪除後重新上傳。' : e.message));
                 return;
             }
             renderManagePhotosList();
         };
-        window.changeMemberPassword = function () {
+        window.changeMemberPassword = async function () {
             if (!isMember) return;
-            const current = prompt('請輸入目前密碼以驗證身份：');
+            const current = await askText('請輸入目前密碼以驗證身份：', { type: 'password' });
             if (!current) return;
             const user = auth.currentUser;
             const cred = firebase.auth.EmailAuthProvider.credential(user.email, current);
-            user.reauthenticateWithCredential(cred).then(() => {
-                const newPw = prompt('請輸入新密碼（至少 6 碼）：');
+            user.reauthenticateWithCredential(cred).then(async () => {
+                const newPw = await askText('請輸入新密碼（至少 6 碼）：', { type: 'password' });
                 if (!newPw) return;
                 user.updatePassword(newPw)
-                    .then(() => alert('✨ 密碼修改成功！'))
-                    .catch((e) => alert('修改失敗：' + e.message));
-            }).catch(() => alert('驗證失敗，目前密碼不正確。'));
+                    .then(() => notify('✨ 密碼修改成功！'))
+                    .catch((e) => notify('修改失敗：' + e.message));
+            }).catch(() => notify('驗證失敗，目前密碼不正確。'));
         };
 
-        window.changeMemberName = function () {
+        window.changeMemberName = async function () {
             if (!isMember) return;
-            const current = prompt('請輸入目前密碼以驗證身份：');
+            const current = await askText('請輸入目前密碼以驗證身份：', { type: 'password' });
             if (!current) return;
             const user = auth.currentUser;
             const cred = firebase.auth.EmailAuthProvider.credential(user.email, current);
-            user.reauthenticateWithCredential(cred).then(() => {
-                const newName = prompt('請輸入新的顯示名稱：', currentUserName);
+            user.reauthenticateWithCredential(cred).then(async () => {
+                const newName = await askText('請輸入新的顯示名稱：', { def: currentUserName });
                 if (!newName || !newName.trim()) return;
                 const newEmail = `${encodeURIComponent(newName.trim())}@member.local`;
                 user.updateEmail(newEmail)
@@ -2107,10 +2108,10 @@
                     .then(() => {
                         startMemberSession(auth.currentUser);
                         refreshIdentity();
-                        alert('✨ 名稱修改成功！');
+                        notify('✨ 名稱修改成功！');
                     })
-                    .catch((e) => alert('修改失敗：' + (e.code === 'auth/email-already-in-use' ? '這個名稱已經被使用。' : e.message)));
-            }).catch(() => alert('驗證失敗，目前密碼不正確。'));
+                    .catch((e) => notify('修改失敗：' + (e.code === 'auth/email-already-in-use' ? '這個名稱已經被使用。' : e.message)));
+            }).catch(() => notify('驗證失敗，目前密碼不正確。'));
         };
 
         function openPasswordModal() {
@@ -2131,13 +2132,13 @@
                 .then(() => closePasswordModal())
                 .catch(() => document.getElementById('password-error').classList.remove('hidden'));
         }
-        function logoutAdmin() {
-            if (!memberUser || !leaveOk('退出管理員') || !confirm('確定退出管理員？之後要再輸入管理員密碼才能回來。')) return;
+        async function logoutAdmin() {
+            if (!memberUser || !await leaveOk('退出管理員') || !await ask('確定退出管理員？之後要再輸入管理員密碼才能回來。')) return;
             readMode = false;
             try { localStorage.removeItem('readMode'); } catch (e) { }
-            db.ref('admins/' + memberUser.uid).remove().catch(() => alert('退出失敗，請稍後再試。'));
+            db.ref('admins/' + memberUser.uid).remove().catch(() => notify('退出失敗，請稍後再試。'));
         }
-        async function logoutMember() { if (!leaveOk('登出')) return; await presenceOff('member'); await auth.signOut(); location.reload(); }
+        async function logoutMember() { if (!await leaveOk('登出')) return; await presenceOff('member'); await auth.signOut(); location.reload(); }
 
         function updateEditorUI() {
             document.getElementById('login-entry-btn').classList.toggle('hidden', adminUser && isMember);
@@ -2214,9 +2215,9 @@
             if (base !== undefined) el.innerText = base;
         });
     }
-    function leaveOk(act) {
+    async function leaveOk(act) {
         if (!(isEditor && hasUnsavedEdits())) return true;
-        if (!confirm(`有尚未儲存的修改，${act}會捨棄這些修改。確定要繼續嗎？`)) return false;
+        if (!await ask(`有尚未儲存的修改，${act}會捨棄這些修改。確定要繼續嗎？`)) return false;
         revertEdits();
         return true;
     }
@@ -2241,9 +2242,9 @@
         document.getElementById('drawer').classList.remove('hidden');
     };
     window.closeDrawer = () => document.getElementById('drawer').classList.add('hidden');
-    function setReadMode(on) {
+    async function setReadMode(on) {
         if (on && isEditor && hasUnsavedEdits()) {
-            if (!confirm('有尚未儲存的修改，切換到閱讀模式會捨棄這些修改。確定要切換嗎？')) return;
+            if (!await ask('有尚未儲存的修改，切換到閱讀模式會捨棄這些修改。確定要切換嗎？')) return;
             revertEdits();
         }
         readMode = on;
@@ -2293,7 +2294,7 @@
         mpRefresh();
     }
     function commitMeal(dataKey, items, extra = {}) {
-        return adminDb.ref().update({ ...mealUps(dataKey, items), ...extra }).catch(e => alert('儲存失敗：' + e.message));
+        return adminDb.ref().update({ ...mealUps(dataKey, items), ...extra }).catch(e => notify('儲存失敗：' + e.message));
     }
     function mealUps(dataKey, items) {
         const oldCount = mealParts(mealText(dataKey)).length;
@@ -2343,7 +2344,7 @@
         const r = await openInputModal({ title: '自行輸入文字', fields: [{ key: 'text', value: current || '', placeholder: '輸入文字' }], submitLabel: '確定' });
         if (!r) return null;
         const t = cleanMealName(r.text);
-        if (!t) { alert('請輸入文字'); return null; }
+        if (!t) { notify('請輸入文字'); return null; }
         return t;
     }
     async function askMealRestaurant(title, cur) {
@@ -2353,9 +2354,9 @@
         ], submitLabel: '儲存' });
         if (!r) return null;
         const name = cleanMealName(r.name);
-        if (!name) { alert('請輸入餐廳名稱'); return null; }
-        if (r.url && !/^https?:\/\//i.test(r.url)) { alert('請輸入有效的 http(s) 網址'); return null; }
-        if (isShortMapUrl(r.url) && r.url !== (cur.url || '')) alert(SHORT_URL_MSG);
+        if (!name) { notify('請輸入餐廳名稱'); return null; }
+        if (r.url && !/^https?:\/\//i.test(r.url)) { notify('請輸入有效的 http(s) 網址'); return null; }
+        if (isShortMapUrl(r.url) && r.url !== (cur.url || '')) notify(SHORT_URL_MSG);
         return { name, url: r.url, isText: false };
     }
 
@@ -2383,7 +2384,7 @@
                 if (t) entry = { name: t, url: '', isText: true };
             }
             if (!entry) return;
-            if (!entry.isText && items.some(i => !i.isText && i.name === entry.name)) { alert(dupMsg(entry.name)); return; }
+            if (!entry.isText && items.some(i => !i.isText && i.name === entry.name)) { notify(dupMsg(entry.name)); return; }
             const extra = entry.isText ? {} : await mealCard(dataKey, entry.name);
             if (!extra) return;
             const base = (items.length === 1 && items[0].name === '待確定') ? [] : items;
@@ -2410,7 +2411,7 @@
             const next = items.slice();
             let extra = {};
             if (sub === 'del') {
-                extra = it.isText ? (confirm(`確定要刪除「${it.name}」嗎？`) ? {} : null) : dropMealCards(dataKey, it.name, `確定要刪除「${it.name}」嗎？`);
+                extra = it.isText ? (await ask(`確定要刪除「${it.name}」嗎？`) ? {} : null) : await dropMealCards(dataKey, it.name, `確定要刪除「${it.name}」嗎？`);
                 if (!extra) return;
                 next.splice(pick, 1);
             } else {
@@ -2423,8 +2424,8 @@
                     entry = await askMealRestaurant('編輯餐廳', { name: it.name, url: it.url });
                 }
                 if (!entry) return;
-                if (!entry.isText && entry.name !== it.name && items.some(i => !i.isText && i.name === entry.name)) { alert(dupMsg(entry.name)); return; }
-                if (!it.isText && entry.isText) extra = dropMealCards(dataKey, it.name, `「${it.name}」改成文字後將不再是餐廳。`);
+                if (!entry.isText && entry.name !== it.name && items.some(i => !i.isText && i.name === entry.name)) { notify(dupMsg(entry.name)); return; }
+                if (!it.isText && entry.isText) extra = await dropMealCards(dataKey, it.name, `「${it.name}」改成文字後將不再是餐廳。`);
                 else if (it.isText && !entry.isText) extra = await mealCard(dataKey, entry.name);
                 else if (!it.isText && entry.name !== it.name) extra = renameMealLinks(dataKey, it.name, entry.name);
                 if (!extra) return;
@@ -2436,7 +2437,7 @@
             const pick = await openChoiceModal({ title: '刪除哪一項？', options: items.map((it, i) => ({ label: icon(it) + it.name, value: i, danger: true })) });
             if (pick === null) return;
             const d = items[pick];
-            const extra = d.isText ? (confirm(`確定要刪除「${d.name}」嗎？`) ? {} : null) : dropMealCards(dataKey, d.name, `確定要刪除「${d.name}」嗎？`);
+            const extra = d.isText ? (await ask(`確定要刪除「${d.name}」嗎？`) ? {} : null) : await dropMealCards(dataKey, d.name, `確定要刪除「${d.name}」嗎？`);
             if (!extra) return;
             commitMeal(dataKey, items.filter((_, j) => j !== pick), extra);
         }
@@ -2482,8 +2483,8 @@
                 newData._lastUpdated = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
 
                 tripRef.update(newData)
-                    .then(() => { syncSaveBtn(); alert(`✨ 儲存成功！雲端已更新：${newData._lastUpdated}`); })
-                    .catch((error) => alert('儲存失敗：' + error.message));
+                    .then(() => { syncSaveBtn(); notify(`✨ 儲存成功！雲端已更新：${newData._lastUpdated}`); })
+                    .catch((error) => notify('儲存失敗：' + error.message));
             });
         }
 
@@ -3016,15 +3017,15 @@
 
         window.deleteMapSpot = function (id) {
             if (!isEditor) return;
-            mapRef.child(id).once('value', (snapshot) => {
+            mapRef.child(id).once('value', async (snapshot) => {
                 const spot = snapshot.val();
                 if (!spot) return;
                 const cards = spot.type === 'lodging' ? cardsLinkedStay(id) : [];
-                if (!confirm(`確定要刪除「${spot.title}」嗎？` + (cards.length ? `\n\n以下路線卡也會一併刪除：\n${cards.map(s => `・D${s.day.slice(1)} ${s.title}`).join('\n')}` : ''))) return;
+                if (!await ask(`確定要刪除「${spot.title}」嗎？` + (cards.length ? `\n\n以下路線卡也會一併刪除：\n${cards.map(s => `・D${s.day.slice(1)} ${s.title}`).join('\n')}` : ''))) return;
                 const up = { [`map_spots/${id}`]: null };
                 cards.forEach(s => { up[`route_steps/${s.day}/${s.id}`] = null; });
                 Object.assign(up, geoPruneUps([`s:${id}`, ...cards.map(s => `r:${s.day}:${s.id}`)]));
-                adminDb.ref().update(up).catch(e => alert('刪除失敗：' + e.message));
+                adminDb.ref().update(up).catch(e => notify('刪除失敗：' + e.message));
             });
         };
 
@@ -3075,10 +3076,10 @@
         if (!c) return;
         const g = (el) => document.getElementById(el).value.trim();
         const title = g('spot-title');
-        if (!title) { alert('請輸入名稱'); return; }
+        if (!title) { notify('請輸入名稱'); return; }
         const url = g('spot-url');
-        if (url && !sanitizeUrl(url)) { alert('自訂網址格式無效，請輸入 http(s) 網址，或留空。'); return; }
-        if (isShortMapUrl(url) && !(c.spot && c.spot.customUrl === url)) alert(SHORT_URL_MSG);
+        if (url && !sanitizeUrl(url)) { notify('自訂網址格式無效，請輸入 http(s) 網址，或留空。'); return; }
+        if (isShortMapUrl(url) && !(c.spot && c.spot.customUrl === url)) notify(SHORT_URL_MSG);
         const data = {
             day: c.start === c.end ? `Day ${c.start}` : `Day ${c.start}-${c.end}`,
             title, desc: g('spot-desc'),
@@ -3098,7 +3099,7 @@
         if (c.geo) { const gk = geoKeyOf(title); if (gk) up[`geo/${gk}`] = { lat: c.geo.lat, lng: c.geo.lng, src: 'pin', ts: Date.now() }; }
         else if (c.spot) carryGeo(c.spot.title, title, up);
         if (c.geo) mpFocusAfter('s:' + id);
-        adminDb.ref().update(up).then(closeSpotModal).catch(e => alert('儲存失敗：' + e.message));
+        adminDb.ref().update(up).then(closeSpotModal).catch(e => notify('儲存失敗：' + e.message));
     };
     window.editMapSpot = function (id) {
         if (!isEditor || !lastMapSpots || !lastMapSpots[id]) return;
@@ -3848,8 +3849,8 @@
             else if (v === 'coord') mpInputCoord(e);
             else if (e.src === 'spot') deleteMapSpot(e.id);
             else {
-                const up = routeDelUps(e.dayKey, e.id, `確定要刪除「${e.title}」嗎？\n\n會連同行程頁的路線卡（含備註與連結）一併移除。`);
-                if (up) adminDb.ref().update(up).catch(err => alert('刪除失敗：' + err.message));
+                const up = await routeDelUps(e.dayKey, e.id, `確定要刪除「${e.title}」嗎？\n\n會連同行程頁的路線卡（含備註與連結）一併移除。`);
+                if (up) adminDb.ref().update(up).catch(err => notify('刪除失敗：' + err.message));
             }
         }
         function mpPinEl(m) { const el = m.getElement && m.getElement(); return el && el.querySelector('.mp-pin'); }
@@ -3863,7 +3864,7 @@
             if (pin) pin.classList.add('drag');
             mpBar(`<span>✋ 拖動「${escapeHtml(e.name)}」到正確位置</span><button type="button" onclick="mpEndDrag(false)">取消</button><button type="button" class="ok" onclick="mpEndDrag(true)">完成</button>`);
         }
-        window.mpEndDrag = function (ok) {
+        window.mpEndDrag = async function (ok) {
             const d = MP.drag;
             if (!d) return;
             MP.drag = null;
@@ -3874,11 +3875,11 @@
             const ll = d.m.getLatLng();
             const back = () => { d.m.setLatLng(d.orig); mpRefresh(); };
             if (!ok) { back(); return; }
-            if (!d.e.g) { alert('這個項目沒有實際的地點名稱，無法儲存位置。'); back(); return; }
+            if (!d.e.g) { notify('這個項目沒有實際的地點名稱，無法儲存位置。'); back(); return; }
             if (isOffline()) { offlineAlert(); back(); return; }
             const shared = MP.entries.filter(x => x.g === d.e.g && x.key !== d.e.key);
-            if (shared.length && !confirm(`有 ${shared.length} 個地點共用這個座標，會一起移動：\n${shared.map(x => '・' + (x.src === 'route' ? `D${x.day} ` : '') + x.title).join('\n')}\n\n確定要移動嗎？`)) { back(); return; }
-            geoRef.child(d.e.g).set({ lat: ll.lat, lng: ll.lng, src: 'drag', ts: Date.now() }).catch(err => { alert('儲存失敗：' + err.message); back(); });
+            if (shared.length && !await ask(`有 ${shared.length} 個地點共用這個座標，會一起移動：\n${shared.map(x => '・' + (x.src === 'route' ? `D${x.day} ` : '') + x.title).join('\n')}\n\n確定要移動嗎？`)) { back(); return; }
+            geoRef.child(d.e.g).set({ lat: ll.lat, lng: ll.lng, src: 'drag', ts: Date.now() }).catch(err => { notify('儲存失敗：' + err.message); back(); });
         };
 
         // ---------- 座標待補（管理員） ----------
@@ -3921,13 +3922,13 @@
             if (!isEditor) return;
             if (isOffline()) { offlineAlert(); return; }
             // 資料還沒載齊就清理會把正在用的座標當成孤兒誤刪，一律先擋掉
-            if (!lastRoutes || !lastMapSpots || !lastGeo) { alert('行程資料還在載入中，請稍候再按一次。'); return; }
+            if (!lastRoutes || !lastMapSpots || !lastGeo) { notify('行程資料還在載入中，請稍候再按一次。'); return; }
             const es = mpEntries();
-            if (!es.length) { alert('行程資料還沒載入完成，為避免誤刪已中止。'); return; }
+            if (!es.length) { notify('行程資料還沒載入完成，為避免誤刪已中止。'); return; }
             const orph = geoOrphanKeys(es);
             if (!orph.length) { mpToast('沒有需要清理的座標'); return; }
             const show = orph.slice(0, 15).map(g => '・' + g).join('\n') + (orph.length > 15 ? `\n…等共 ${orph.length} 筆` : '');
-            if (!confirm(`以下座標已經沒有任何路線卡或住宿在使用，確定要清除嗎？\n（之後若再出現同名地點會重新查一次）\n\n${show}`)) return;
+            if (!await ask(`以下座標已經沒有任何路線卡或住宿在使用，確定要清除嗎？\n（之後若再出現同名地點會重新查一次）\n\n${show}`)) return;
             const up = {}, bad = [];
             orph.forEach(g => { up[`geo/${g}`] = null; });
             try {
@@ -3939,10 +3940,10 @@
                 }
             }
             let fresh = {};
-            try { fresh = (await geoRef.once('value')).val() || {}; } catch (e) { alert('清除後重新讀取失敗：' + e.message); return; }
+            try { fresh = (await geoRef.once('value')).val() || {}; } catch (e) { notify('清除後重新讀取失敗：' + e.message); return; }
             const left = orph.filter(g => fresh[g] !== undefined && fresh[g] !== null);
             if (!left.length && !bad.length) { mpToast(`已清除 ${orph.length} 筆未使用座標`); return; }
-            alert(`已清除 ${orph.length - left.length} 筆。\n\n以下 ${left.length} 筆清不掉或被立刻寫回，請把這段訊息整段回報給我：\n\n` +
+            notify(`已清除 ${orph.length - left.length} 筆。\n\n以下 ${left.length} 筆清不掉或被立刻寫回，請把這段訊息整段回報給我：\n\n` +
                 left.map(g => `・${g} → ${JSON.stringify(fresh[g])}`).join('\n') +
                 (bad.length ? `\n\n寫入被拒：\n${bad.join('\n')}` : ''));
         };
@@ -3989,7 +3990,7 @@
             return { cur: s.placeUrl || '', ups: { [`route_steps/${e.dayKey}/${e.id}/placeUrl`]: url } };
         }
         async function mpInputCoord(e) {
-            if (!e.g) { alert('「' + (e.name || e.title) + '」還沒有實際的地點名稱（例如「待確定」），請先填上標題或地點再設定座標。'); return; }
+            if (!e.g) { notify('「' + (e.name || e.title) + '」還沒有實際的地點名稱（例如「待確定」），請先填上標題或地點再設定座標。'); return; }
             const g0 = posOf(e), src0 = lastGeo[e.g] && lastGeo[e.g].src;
             const SRC = { url: '連結', osm: '自動搜尋', pin: '手動設定', drag: '手動設定' };
             const note = g0 ? `目前座標：${g0.lat.toFixed(5)}, ${g0.lng.toFixed(5)}\n來源：${SRC[src0] || '—'}` : '目前尚無座標';
@@ -3998,39 +3999,39 @@
                 { key: 'c', placeholder: '35.4723, 133.0505 或完整 Google Maps 網址' }
             ], submitLabel: '儲存' });
             if (!r || !r.c) return;
-            if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(r.c)) { alert('短網址無法解析座標，請改貼座標數字或完整的 Google Maps 網址。'); return; }
+            if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(r.c)) { notify('短網址無法解析座標，請改貼座標數字或完整的 Google Maps 網址。'); return; }
             const pos = parseCoord(r.c);
-            if (!pos) { alert(parseCoord(r.c.split(/[,，、\s]+/).reverse().join(',')) ? '經緯度好像貼反了，緯度（35 左右）要放前面，例：35.4723, 133.0505' : '格式無法辨識，例：35.4723, 133.0505'); return; }
-            if (mpDist(pos, { lat: TRIP.map.center[0], lng: TRIP.map.center[1] }) > TRIP.map.farKm * 1000 && !confirm(`這個座標離${TRIP.map.region}超過 ${TRIP.map.farKm} 公里（${pos.lat}, ${pos.lng}），經緯度是否貼反了？\n\n確定仍要儲存嗎？`)) return;
+            if (!pos) { notify(parseCoord(r.c.split(/[,，、\s]+/).reverse().join(',')) ? '經緯度好像貼反了，緯度（35 左右）要放前面，例：35.4723, 133.0505' : '格式無法辨識，例：35.4723, 133.0505'); return; }
+            if (mpDist(pos, { lat: TRIP.map.center[0], lng: TRIP.map.center[1] }) > TRIP.map.farKm * 1000 && !await ask(`這個座標離${TRIP.map.region}超過 ${TRIP.map.farKm} 公里（${pos.lat}, ${pos.lng}），經緯度是否貼反了？\n\n確定仍要儲存嗎？`)) return;
             if (isOffline()) { offlineAlert(); return; }
             const shared = MP.entries.filter(x => x.g === e.g && x.key !== e.key);
-            if (g0 && shared.length && !confirm(`有 ${shared.length} 個地點共用這個座標，會一起移動：\n${shared.map(x => '・' + (x.src === 'route' ? `D${x.day} ` : '') + x.title).join('\n')}\n\n確定要更新嗎？`)) return;
+            if (g0 && shared.length && !await ask(`有 ${shared.length} 個地點共用這個座標，會一起移動：\n${shared.map(x => '・' + (x.src === 'route' ? `D${x.day} ` : '') + x.title).join('\n')}\n\n確定要更新嗎？`)) return;
             const url = /^https?:\/\//i.test(r.c.trim()) ? r.c.trim() : '';
             let up = {}, src = 'pin';
             if (url) {
                 const t = mpLinkTarget(e, url);
                 if (t && t.cur === url) src = 'url';
-                else if (t && (!t.cur || confirm(`這個地點已經有連結：\n${t.cur}\n\n要用新網址取代嗎？\n（取消＝只更新釘子位置）`))) { up = t.ups; src = 'url'; }
+                else if (t && (!t.cur || await ask(`這個地點已經有連結：\n${t.cur}\n\n要用新網址取代嗎？\n（取消＝只更新釘子位置）`))) { up = t.ups; src = 'url'; }
             }
             up[`geo/${e.g}`] = { lat: pos.lat, lng: pos.lng, src, ts: Date.now() };
-            adminDb.ref().update(up).then(() => mpFocusAfter(e.key)).catch(err => alert('儲存失敗：' + err.message));
+            adminDb.ref().update(up).then(() => mpFocusAfter(e.key)).catch(err => notify('儲存失敗：' + err.message));
         }
         function mpPlace(ll) {
             const p = MP.placing;
             MP.placing = null;
             mpBar(null);
             if (isOffline()) { offlineAlert(); return; }
-            geoRef.child(p.g).set({ lat: ll.lat, lng: ll.lng, src: 'pin', ts: Date.now() }).catch(err => alert('儲存失敗：' + err.message));
+            geoRef.child(p.g).set({ lat: ll.lat, lng: ll.lng, src: 'pin', ts: Date.now() }).catch(err => notify('儲存失敗：' + err.message));
         }
         window.mpSkip = function (g) {
             if (!isEditor) return;
             if (isOffline()) { offlineAlert(); return; }
-            geoRef.child(g).set({ skip: true, ts: Date.now() }).catch(err => alert('儲存失敗：' + err.message));
+            geoRef.child(g).set({ skip: true, ts: Date.now() }).catch(err => notify('儲存失敗：' + err.message));
         };
         window.mpUnskip = function (g) {
             if (!isEditor) return;
             if (isOffline()) { offlineAlert(); return; }
-            geoRef.child(g).remove().catch(err => alert('儲存失敗：' + err.message));
+            geoRef.child(g).remove().catch(err => notify('儲存失敗：' + err.message));
         };
 
         // ---------- 自動補座標（管理員打開地圖時） ----------
@@ -4249,13 +4250,13 @@
             [...document.querySelectorAll('#todo-list-container [data-id]')].forEach((el, i) => { const it = cur[el.dataset.id]; if (it && it.o !== i) upd[el.dataset.id + '/o'] = i; });
             if (!Object.keys(upd).length) return;
             (mine ? createDb().ref(cfg.mine + '/' + currentUserUid) : manageDb().ref(cfg.pub)).update(upd)
-                .catch((e) => { alert('排序儲存失敗：' + e.message); renderTodos(); });
+                .catch((e) => { notify('排序儲存失敗：' + e.message); renderTodos(); });
         }
 
         window.toggleTodo = function (id) {
             if (!canTodo()) return;
             const cfg = LISTS[listKind], d = LD[listKind], dbx = createDb(), mine = todoTab === 'mine';
-            const err = (e) => alert('儲存失敗：' + e.message);
+            const err = (e) => notify('儲存失敗：' + e.message);
             if (mine) dbx.ref(cfg.mine + '/' + currentUserUid + '/' + id + '/done').set(!(d.mine[id] && d.mine[id].done)).catch(err);
             else {
                 const r = dbx.ref(cfg.done + '/' + currentUserUid + '/' + id);
@@ -4270,7 +4271,7 @@
             const dbx = createDb();
             (mine ? dbx.ref(cfg.mine + '/' + currentUserUid).push({ text: r.text, done: false })
                   : dbx.ref(cfg.pub).push({ text: r.text, author: currentUserName, uid: currentUserUid }))
-                .catch((e) => alert('新增失敗：' + e.message));
+                .catch((e) => notify('新增失敗：' + e.message));
         };
         window.editTodo = async function (id) {
             const cfg = LISTS[listKind], d = LD[listKind], mine = todoTab === 'mine';
@@ -4279,14 +4280,14 @@
             const r = await openInputModal({ title: '修改' + cfg.word, fields: [{ key: 'text', type: 'textarea', value: it.text, max: 200 }], submitLabel: '儲存' });
             if (!r || !r.text) return;
             const ref = mine ? createDb().ref(cfg.mine + '/' + currentUserUid + '/' + id) : todoDb(it).ref(cfg.pub + '/' + id);
-            ref.update({ text: r.text }).catch((e) => alert('儲存失敗：' + e.message));
+            ref.update({ text: r.text }).catch((e) => notify('儲存失敗：' + e.message));
         };
-        window.deleteTodo = function (id) {
+        window.deleteTodo = async function (id) {
             const cfg = LISTS[listKind], d = LD[listKind], mine = todoTab === 'mine';
             const it = mine ? d.mine[id] : d.pub[id];
-            if (!it || !confirm('確定要刪除此項目嗎？')) return;
+            if (!it || !await ask('確定要刪除此項目嗎？')) return;
             const ref = mine ? createDb().ref(cfg.mine + '/' + currentUserUid + '/' + id) : todoDb(it).ref(cfg.pub + '/' + id);
-            ref.remove().catch((e) => alert('刪除失敗：' + e.message));
+            ref.remove().catch((e) => notify('刪除失敗：' + e.message));
         };
 
         // ---------- 出發前提醒（雲端清單，可新增/刪除） ----------
@@ -4330,9 +4331,9 @@
             if (!r || !r.text) return;
             notesRef.child(id).update({ text: r.text });
         };
-        window.deleteNote = function (id) {
+        window.deleteNote = async function (id) {
             if (!isEditor) return;
-            if (confirm('確定要刪除此提醒事項嗎？')) notesRef.child(id).remove();
+            if (await ask('確定要刪除此提醒事項嗎？')) notesRef.child(id).remove();
         };
 
         // ---------- 每日路線（雲端清單，可新增/編輯/刪除） ----------
@@ -4431,7 +4432,7 @@
         function writeOrder(day, list, extra = {}) {
             const up = orderUps(day, list, extra);
             if (!Object.keys(up).length) return Promise.resolve();
-            return adminDb.ref().update(up).catch(e => alert('儲存失敗：' + e.message));
+            return adminDb.ref().update(up).catch(e => notify('儲存失敗：' + e.message));
         }
         function saveStep(day, item, others, keepIdx, more = {}) {
             const id = item.id;
@@ -4439,7 +4440,7 @@
             return adminDb.ref().update({ ...orderUps(day, list, {
                 [`${id}/time`]: item.time, [`${id}/title`]: item.title,
                 [`${id}/place`]: item.place || '', [`${id}/placeUrl`]: item.placeUrl || '', [`${id}/note`]: item.note || '', [`${id}/type`]: item.type || '', [`${id}/text`]: null, [`${id}/link`]: item.link || null
-            }), ...more }).catch(e => alert('儲存失敗：' + e.message));
+            }), ...more }).catch(e => notify('儲存失敗：' + e.message));
         }
 
         const MEAL_SLOTS = { breakfast: 1, lunch: 1, dinner: 1 };
@@ -4489,9 +4490,9 @@
             });
             return out;
         }
-        function dropMealCards(key, name, msg) {
+        async function dropMealCards(key, name, msg) {
             const day = key.split('_')[0], cards = cardsLinkedMeal(key, name);
-            if (!confirm(cards.length ? `${msg}\n\n以下路線卡也會一併刪除：\n${cards.map(s => '・' + s.title).join('\n')}` : msg)) return null;
+            if (!await ask(cards.length ? `${msg}\n\n以下路線卡也會一併刪除：\n${cards.map(s => '・' + s.title).join('\n')}` : msg)) return null;
             const up = {};
             cards.forEach(s => { up[`route_steps/${day}/${s.id}`] = null; });
             Object.assign(up, geoPruneUps(cards.map(s => `r:${day}:${s.id}`)));
@@ -4529,7 +4530,7 @@
             const name = cleanMealName(f.place), url = f.placeUrl || '';
             const linked = cur.link && cur.link.t === 'meal' && cur.link.k === key && rests.find(i => i.name === cur.link.n);
             if (linked) {
-                if (!name) { alert('已連結餐廳的卡片，地點不能空白'); return null; }
+                if (!name) { notify('已連結餐廳的卡片，地點不能空白'); return null; }
                 if (name === linked.name && url === (linked.url || '')) return { link: cur.link, more: {} };
                 const other = name !== linked.name && rests.find(i => i.name === name);
                 if (other) return { link: { t: 'meal', k: key, n: other.name }, more: {} };
@@ -4551,7 +4552,7 @@
             if (pick !== 'new') return { link: { t: 'meal', k: key, n: rests[pick].name }, more: {} };
             const entry = name ? { name, url, isText: false } : await askMealRestaurant('新增餐廳', {});
             if (!entry) return null;
-            if (rests.some(i => i.name === entry.name)) { alert(dupMsg(entry.name)); return null; }
+            if (rests.some(i => i.name === entry.name)) { notify(dupMsg(entry.name)); return null; }
             const base = (items.length === 1 && items[0].name === '待確定') ? [] : items;
             return { link: { t: 'meal', k: key, n: entry.name }, more: mealUps(key, [...base, entry]) };
         }
@@ -4560,7 +4561,7 @@
             const sp0 = cur.link && cur.link.t === 'stay' && lastMapSpots && lastMapSpots[cur.link.id];
             const cover = Object.entries(lastMapSpots || {}).filter(([, sp]) => { if (sp.type !== 'lodging') return false; const [a, b] = daySpan(sp.day); return dn >= a && dn <= b; });
             if (sp0 && sp0.type === 'lodging') {
-                if (!name) { alert('已連結住宿的卡片，地點不能空白'); return null; }
+                if (!name) { notify('已連結住宿的卡片，地點不能空白'); return null; }
                 if (name === sp0.title && url === (sp0.customUrl || '')) return { link: cur.link, more: {} };
                 const other = name !== sp0.title && cover.find(([id, sp]) => id !== cur.link.id && sp.title === name);
                 if (other) return { link: { t: 'stay', id: other[0] }, more: {} };
@@ -4692,7 +4693,7 @@
             if (!r) return null;
             const st = r.start ? normHM(r.start) : '', en = r.end ? normHM(r.end) : '';
             const time = st + (en ? '-' + en : '');
-            if (isShortMapUrl(r.placeUrl) && r.placeUrl !== (s.placeUrl || '')) alert(SHORT_URL_MSG);
+            if (isShortMapUrl(r.placeUrl) && r.placeUrl !== (s.placeUrl || '')) notify(SHORT_URL_MSG);
             return { time, start: startMin(time), title: r.title, place: r.place, placeUrl: r.placeUrl, note: r.note, type: r.type || '' };
         }
         // 表單 → 選連結 → 選位置，三步可用「← 上一步」回退，內容保留
@@ -4758,11 +4759,11 @@
             const old = tipText(day);
             const r = await openInputModal({ title: old ? '編輯貼心提醒' : '新增貼心提醒', fields: [{ key: 'text', type: 'textarea', value: old, placeholder: '輸入提醒內容', max: 200 }], submitLabel: '儲存' });
             if (!r || !r.text) return;
-            tripRef.child(day + '_note').set(TIP_PREFIX + r.text).catch(e => alert('儲存失敗：' + e.message));
+            tripRef.child(day + '_note').set(TIP_PREFIX + r.text).catch(e => notify('儲存失敗：' + e.message));
         };
-        window.deleteTip = function (day) {
-            if (!isEditor || !confirm('確定要刪除這則貼心提醒嗎？')) return;
-            tripRef.child(day + '_note').set('').catch(e => alert('刪除失敗：' + e.message));
+        window.deleteTip = async function (day) {
+            if (!isEditor || !await ask('確定要刪除這則貼心提醒嗎？')) return;
+            tripRef.child(day + '_note').set('').catch(e => notify('刪除失敗：' + e.message));
         };
 
         window.pickDayPhoto = function (day) {
@@ -4802,7 +4803,7 @@
             mpFocusAfter(`r:${day}:${id}`);
             await saveStep(day, item, getSteps(day), r.pos, more);
         }
-        function routeDelUps(day, id, msg) {
+        async function routeDelUps(day, id, msg) {
             const s = getSteps(day).find(x => x.id === id);
             if (!s) return null;
             const up = { [`route_steps/${day}/${id}`]: null }, lk = s.link;
@@ -4812,7 +4813,7 @@
                 Object.assign(up, mealUps(lk.k, getMealItems(lk.k).filter(i => i.isText || i.name !== lk.n)));
                 extra = `\n\n餐廳「${lk.n}」也會從餐食總覽移除。`;
             }
-            if (!confirm((msg || '確定要刪除這個路線項目嗎？') + extra)) return null;
+            if (!await ask((msg || '確定要刪除這個路線項目嗎？') + extra)) return null;
             Object.assign(up, geoPruneUps([`r:${day}:${id}`]));
             return up;
         }
@@ -4828,10 +4829,10 @@
             const pick = await openChoiceModal({ title: `要放在 D${day.slice(1)} 的哪個位置？${t != null ? '（只列出符合時間順序的位置）' : ''}`, options: opts, backLabel: allowBack ? '← 上一步' : '' });
             return pick === '__back' ? BACK : pick;
         }
-        window.deleteRouteStep = function (day, id) {
+        window.deleteRouteStep = async function (day, id) {
             if (!isEditor) return;
-            const up = routeDelUps(day, id);
-            if (up) adminDb.ref().update(up).catch(e => alert('刪除失敗：' + e.message));
+            const up = await routeDelUps(day, id);
+            if (up) adminDb.ref().update(up).catch(e => notify('刪除失敗：' + e.message));
         };
 
         function onRouteDragEnd(day, e) {
@@ -4841,7 +4842,7 @@
             const [moved] = list.splice(e.oldIndex, 1);
             list.splice(e.newIndex, 0, moved);
             if (!isEditor || !fitsAt(list, e.newIndex)) {
-                alert(`「${moved.title}」的時間（${moved.time}）與前後項目的時間順序不符，已放回原位。`);
+                notify(`「${moved.title}」的時間（${moved.time}）與前後項目的時間順序不符，已放回原位。`);
                 renderRouteSteps(day);
                 return;
             }
@@ -4886,7 +4887,7 @@
         }
 
         window.migrateRoutes = async function () {
-            if (!isEditor || !confirm('將把舊路線轉換為新格式（會先備份到 route_steps_backup），確定嗎？')) return;
+            if (!isEditor || !await ask('將把舊路線轉換為新格式（會先備份到 route_steps_backup），確定嗎？')) return;
             const old = (await routeStepsRef.once('value')).val() || {};
             lastRoutes = old;
             const next = {};
@@ -4894,8 +4895,8 @@
                 (next[day] = next[day] || {})[s.id] = { time: s.time, title: s.title, place: s.place, note: s.note, order: i };
             }));
             adminDb.ref().update({ route_steps_backup: old, route_steps: next, 'settings/routeMigrated': true })
-                .then(() => alert('✨ 轉換完成！'))
-                .catch(e => alert('轉換失敗：' + e.message));
+                .then(() => notify('✨ 轉換完成！'))
+                .catch(e => notify('轉換失敗：' + e.message));
         };
 
         function renderCountdown() {
@@ -5006,7 +5007,7 @@
             if (type === 'highlight' && !isEditor) {
                 const snap = await highlightsRef.child(day).once('value');
                 const myCount = Object.values(snap.val() || {}).filter(p => p.uid === currentUserUid).length;
-                if (myCount >= MAX_HIGHLIGHTS_PER_DAY) { alert(`每人每天最多分享 ${MAX_HIGHLIGHTS_PER_DAY} 張照片喔！`); return; }
+                if (myCount >= MAX_HIGHLIGHTS_PER_DAY) { notify(`每人每天最多分享 ${MAX_HIGHLIGHTS_PER_DAY} 張照片喔！`); return; }
             }
 
             const r = await openInputModal({ title: '上傳照片', fields: [{ key: 'caption', placeholder: '簡介（選填，最多 100 字）', max: 100 }], submitLabel: '確定' });
@@ -5020,10 +5021,10 @@
                 await ref.child(key).set({ url, thumb, caption: r.caption || '', author: currentUserName || '管理員', uid: currentUserUid });
                 if (String(del).startsWith('https://ibb.co/')) createDb().ref('img_del/' + key).set({ del, ...(thumb ? { thumb } : {}), author: currentUserName || '管理員', uid: currentUserUid, ts: Date.now() }).catch(() => { });
                 hideUploadLoading();
-                alert('✨ 上傳完成！');
+                notify('✨ 上傳完成！');
             } catch (err) {
                 hideUploadLoading();
-                alert('上傳失敗：' + err.message);
+                notify('上傳失敗：' + err.message);
             }
         });
 
@@ -5119,14 +5120,14 @@
             const r = await openInputModal({ title: '編輯說明', fields: [{ key: 'caption', value: it.caption, placeholder: '說明文字', max: 100 }], submitLabel: '儲存' });
             if (!r) return;
             try { await lbRef(it).update({ caption: r.caption || '' }); }
-            catch (e) { alert('儲存失敗：' + (e.code === 'PERMISSION_DENIED' ? '這張是舊照片，請刪除後重新上傳。' : e.message)); return; }
+            catch (e) { notify('儲存失敗：' + (e.code === 'PERMISSION_DENIED' ? '這張是舊照片，請刪除後重新上傳。' : e.message)); return; }
             it.caption = r.caption || '';
             showLightbox(true);
         };
-        window.lightboxDelete = function () {
+        window.lightboxDelete = async function () {
             const it = lbList[lbIdx];
-            if (!it || !confirm('確定要刪除這張照片嗎？')) return;
-            lbRef(it).remove().then(() => { markImgDeleted(it.id); closeLightbox(); }).catch((e) => alert('刪除失敗：' + e.message));
+            if (!it || !await ask('確定要刪除這張照片嗎？')) return;
+            lbRef(it).remove().then(() => { markImgDeleted(it.id); closeLightbox(); }).catch((e) => notify('刪除失敗：' + e.message));
         };
         (function () {
             const m = document.getElementById('lightbox-modal');
@@ -5378,7 +5379,7 @@
         };
         window.resetWxPlace = function (n) {
             if (!isEditor) return;
-            settingsRef.child('weather/d' + n).remove().catch((e) => alert('儲存失敗：' + e.message));
+            settingsRef.child('weather/d' + n).remove().catch((e) => notify('儲存失敗：' + e.message));
         };
         window.editWxPlace = async function (n) {
             if (!isEditor) return;
@@ -5403,10 +5404,10 @@
                 const x = list[pick];
                 place = { name: String(x.name).slice(0, 30), lat: x.latitude, lon: x.longitude };
             }
-            if (!place.name || !(Math.abs(place.lat) <= 90) || !(Math.abs(place.lon) <= 180)) { alert('地名或經緯度不正確'); return; }
+            if (!place.name || !(Math.abs(place.lat) <= 90) || !(Math.abs(place.lon) <= 180)) { notify('地名或經緯度不正確'); return; }
             place.lat = Math.round(place.lat * 1e4) / 1e4;
             place.lon = Math.round(place.lon * 1e4) / 1e4;
-            settingsRef.child('weather/d' + n).set(place).catch((e) => alert('儲存失敗：' + e.message));
+            settingsRef.child('weather/d' + n).set(place).catch((e) => notify('儲存失敗：' + e.message));
         };
 
         // ---------- 待清理的 ImgBB 圖片 ----------
@@ -5440,7 +5441,7 @@
             unlockScroll();
         };
         window.doneImgClean = function (id) {
-            adminDb.ref('img_del/' + id).remove().then(renderImgClean).catch((e) => alert('操作失敗：' + e.message));
+            adminDb.ref('img_del/' + id).remove().then(renderImgClean).catch((e) => notify('操作失敗：' + e.message));
         };
 
         // ---------- 成員抽籤（名單取自記帳團員，結果只留在本機） ----------
@@ -5464,7 +5465,7 @@
         };
         function drCopy(text, btn) {
             const done = () => { if (btn) { const o = btn.textContent; btn.textContent = '✅ 已複製'; setTimeout(() => { btn.textContent = o; }, 1500); } };
-            const fb = () => { try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) { alert(text); } };
+            const fb = () => { try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) { notify(text); } };
             try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(done, fb); } catch (e) { }
             fb();
         }
@@ -5519,7 +5520,7 @@
                         const keys = Object.keys(snap.val() || {}).sort(), extra = keys.length - DR_MAX;
                         if (extra > 0) return d.ref('draws').update(Object.fromEntries(keys.slice(0, extra).map(k => [k, null])));
                     })
-                    .catch(() => { if (!DR.warned) { DR.warned = true; alert('抽籤結果同步失敗：可能是 Firebase 規則尚未開放 draws，結果只會顯示在你的畫面。'); } });
+                    .catch(() => { if (!DR.warned) { DR.warned = true; notify('抽籤結果同步失敗：可能是 Firebase 規則尚未開放 draws，結果只會顯示在你的畫面。'); } });
             } catch (e) { }
         }
         const drFinals = (r) => (r.type === 'order' ? (r.blocks || []).map(b => (b || []).join('+')) : (r.win || []));
@@ -5677,19 +5678,19 @@
         (function () {
             const lv = document.getElementById('draw-live');
             if (!lv) return;
-            lv.addEventListener('click', (e) => {
+            lv.addEventListener('click', async (e) => {
                 const b = e.target.closest('button[data-da]');
                 if (!b) return;
                 const da = b.dataset.da;
                 if (da === 'drawer') { DR.drawerOpen = !DR.drawerOpen; drLiveRender(); }
                 else if (da === 'lcopy') { const r = DR.hist.find(x => x.k === b.dataset.k); if (r) drCopy(drText(r), b); }
                 else if (da === 'ldel') {
-                    if (!adminUser || !confirm('確定刪除這筆抽籤結果嗎？所有成員都會看不到。')) return;
-                    adminDb.ref('draws/' + b.dataset.k).remove().catch(() => alert('刪除失敗：請確認 Firebase 規則已允許刪除 draws。'));
+                    if (!adminUser || !await ask('確定刪除這筆抽籤結果嗎？所有成員都會看不到。')) return;
+                    adminDb.ref('draws/' + b.dataset.k).remove().catch(() => notify('刪除失敗：請確認 Firebase 規則已允許刪除 draws。'));
                 }
                 else if (da === 'lclear') {
-                    if (!adminUser || !DR.hist.length || !confirm('確定清除全部抽籤結果嗎？所有成員都會看不到。')) return;
-                    adminDb.ref('draws').update(Object.fromEntries(DR.hist.map(x => [x.k, null]))).catch(() => alert('清除失敗：請確認 Firebase 規則已允許刪除 draws。'));
+                    if (!adminUser || !DR.hist.length || !await ask('確定清除全部抽籤結果嗎？所有成員都會看不到。')) return;
+                    adminDb.ref('draws').update(Object.fromEntries(DR.hist.map(x => [x.k, null]))).catch(() => notify('清除失敗：請確認 Firebase 規則已允許刪除 draws。'));
                 }
             });
         })();
@@ -5928,8 +5929,8 @@
                 else checkUpd();
             });
             window.dismissUpdate = () => updBar.classList.remove('show');
-            window.applyUpdate = () => {
-                if (isEditor && !confirm('更新會重新載入頁面，尚未按「儲存」的文字會消失。\n\n確定要現在更新嗎？')) return;
+            window.applyUpdate = async () => {
+                if (isEditor && !await ask('更新會重新載入頁面，尚未按「儲存」的文字會消失。\n\n確定要現在更新嗎？')) return;
                 location.reload();
             };
         }
