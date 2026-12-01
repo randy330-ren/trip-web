@@ -431,12 +431,12 @@
             $('#ldp-main').innerHTML = st.receipts.length ? st.receipts.map(recHtml).join('') : '<div class="ld-card"><p class="lg-muted">還沒有收據。請先匯入。</p></div>';
             renderTarget(); renderFoot();
         }
-        function doImport(text, from) {
+        async function doImport(text, from) {
             const p = parseReceipts(text, false);
             if (p.error) { say(`匯入失敗${from ? '（' + from + '）' : ''}：${p.error}`, true); return; }
             let list = p.receipts, skipped = 0;
             const dup = findDupes(list);
-            if (dup.length && confirm(`這次匯入有 ${dup.length} 張收據看起來重複（店名、日期、品項、合計都相同）：\n${dup.map(([i, j]) => `第 ${i + 1} 張與第 ${j + 1} 張「${list[i].name}」`).join('\n')}\n\n按「確定」略過重複的，按「取消」全部保留。`)) {
+            if (dup.length && await ask(`這次匯入有 ${dup.length} 張收據看起來重複（店名、日期、品項、合計都相同）：\n${dup.map(([i, j]) => `第 ${i + 1} 張與第 ${j + 1} 張「${list[i].name}」`).join('\n')}\n\n按「確定」略過重複的，按「取消」全部保留。`)) {
                 const drop = new Set(dup.map((d) => d[1]));
                 list = list.filter((_, i) => !drop.has(i)); skipped = drop.size;
             }
@@ -463,7 +463,7 @@
             $('#ldp-paste').value = '';
         }
         if (!ed) wireAi(el, { prompt: () => buildPrompt(cats, true), onText: doImport, say });
-        el.addEventListener('click', (ev) => {
+        el.addEventListener('click', async (ev) => {
             const b = ev.target.closest && ev.target.closest('[data-a^="p-"]');
             if (!b) return;
             const a = b.dataset.a, x = b.dataset.k && byKey(b.dataset.k);
@@ -477,7 +477,7 @@
             }
             else if (a === 'p-basis' && x) { st.receipts.forEach((y) => { y.basis = b.dataset.v; }); keepP(); renderMain(); }
             else if (a === 'p-rm' && x) {
-                if (!confirm(`移除「${x.name || x.receipt.name}」這張收據？`)) return;
+                if (!await ask(`移除「${x.name || x.receipt.name}」這張收據？`)) return;
                 st.receipts = st.receipts.filter((y) => y !== x);
                 if (st.receipts.length) keepP(); else { removePersonal(st.id); }
                 renderMain();
@@ -486,7 +486,7 @@
                 if (b.disabled) return;
                 if (ed) {
                     const y = st.receipts[0], am = amts(y), dels = Object.keys(y.off).length;
-                    if (dels && !confirm(`有 ${dels} 個品項取消勾選，儲存後會刪除這 ${dels} 筆個人支出，確定嗎？`)) return;
+                    if (dels && !await ask(`有 ${dels} 個品項取消勾選，儲存後會刪除這 ${dels} 筆個人支出，確定嗎？`)) return;
                     b.disabled = true;
                     Promise.resolve(opts.onApply({ edit: true, rid: opts.edit.rid, legacy: y.legacy, name: y.name.trim() || y.receipt.name, date: y.date, pay: y.pay, meta: metaOf(y),
                         rows: y.receipt.items.map((it, i) => ({ rowId: ed.rowIds[i], del: !!y.off[it.id], amount: am[i], cat: y.cat[it.id] || dflt, rc: rcOf(it) })) })).then((ok) => { if (ok !== false) closePersonal(); else renderFoot(); }, () => renderFoot());
@@ -733,7 +733,7 @@
             try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => false); } catch (e) { }
             try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return Promise.resolve(!!ok); } catch (e) { return Promise.resolve(false); }
         }
-        el.addEventListener('click', (ev) => {
+        el.addEventListener('click', async (ev) => {
             const b = ev.target.closest('[data-a]'); if (!b || b.disabled || b.tagName === 'INPUT') return;
             const a = b.dataset.a, iid = +b.dataset.i;
             if (!['unman', 'e-unsplit'].includes(a)) confirmK = null;
@@ -787,7 +787,7 @@
             else if (a === 'inc' || a === 'dec') { setMan(iid, st.active, (manOf(iid)[st.active] || 0) + (a === 'inc' ? 1 : -1)); renderAll(); }
             else if (a === 'takeall') { items().forEach((it) => { const r = remain(it); if (r > 0) setMan(it.id, st.active, (manOf(it.id)[st.active] || 0) + r); }); renderAll(); }
             else if (a === 'clearp') { items().forEach((it) => { if (st.man[it.id]) { delete st.man[it.id][st.active]; if (!hasMan(it.id)) delete st.man[it.id]; } if (st.spl[it.id]) { st.spl[it.id] = st.spl[it.id].map((x) => ({ ...x, ids: x.ids.filter((p) => p !== st.active) })).filter((x) => x.ids.length); if (!st.spl[it.id].length) delete st.spl[it.id]; } recompute(it.id); }); renderAll(); }
-            else if (a === 'resetall') { if (confirm('清除所有人的品項分配？')) { st.assign = {}; st.man = {}; st.spl = {}; renderAll(); } }
+            else if (a === 'resetall') { if (await ask('清除所有人的品項分配？')) { st.assign = {}; st.man = {}; st.spl = {}; renderAll(); } }
             else if (a === 'import') doImport($('#ld-paste').value);
             else if (a === 'apply') {
                 const S = cfg(), parts = {}, rf = {}, members = [];

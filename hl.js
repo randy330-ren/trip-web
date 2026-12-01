@@ -42,7 +42,7 @@
 
     const signed = () => !!currentUserUid;
     const privDb = () => (memberUser ? db : (adminUser ? adminDb : null));
-    const fail = (e) => alert('操作失敗：' + (e && e.code === 'PERMISSION_DENIED' ? '沒有權限（請確認 Firebase Rules 已更新）' : (e && e.message) || e));
+    const fail = (e) => notify('操作失敗：' + (e && e.code === 'PERMISSION_DENIED' ? '沒有權限（請確認 Firebase Rules 已更新）' : (e && e.message) || e));
     const guard = () => { if (isOffline()) { offlineAlert(); return false; } return true; };
 
     // ---------- 離線上傳佇列（IndexedDB，撐得過關 App / 重開機） ----------
@@ -736,7 +736,7 @@
     function react(k) {
         const p = curPhoto();
         if (!p || !signed() || !guard()) return;
-        if (!S.emojis) { alert('表情尚未啟用，請管理員登入後開啟一次花絮頁。'); return; }
+        if (!S.emojis) { notify('表情尚未啟用，請管理員登入後開啟一次花絮頁。'); return; }
         const db2 = createDb(), ref = db2.ref(`hl_react/${p.day}/${p.id}/${currentUserUid}`), tref = db2.ref(`hl_rts/${p.day}/${p.id}/${currentUserUid}`);
         const had = reacts(p)[currentUserUid] === k;
         (had ? ref.remove() : ref.set(k)).then(() => (had ? tref.remove() : tref.set(firebase.database.ServerValue.TIMESTAMP)).catch(() => { })).catch(fail);
@@ -744,15 +744,15 @@
     function sendComment() {
         const p = curPhoto(), inp = $('hl-cin'), t = inp.value.trim();
         if (!p || !t || !signed() || !guard()) return;
-        if (t.length > CAP) { alert(`留言最多 ${CAP} 字`); return; }
+        if (t.length > CAP) { notify(`留言最多 ${CAP} 字`); return; }
         inp.value = '';
         S.toBottom = true;
         createDb().ref(`hl_comments/${p.day}/${p.id}`).push({ uid: currentUserUid, name: (currentUserName || ADMIN_NAME).slice(0, 30), text: t, ts: firebase.database.ServerValue.TIMESTAMP })
             .catch((e) => { inp.value = t; fail(e); });
     }
-    function delComment(cid) {
+    async function delComment(cid) {
         const p = curPhoto();
-        if (!p || !guard() || !confirm('確定要刪除這則留言嗎？')) return;
+        if (!p || !guard() || !await ask('確定要刪除這則留言嗎？')) return;
         manageDb().ref(`hl_comments/${p.day}/${p.id}/${cid}`).remove().catch(fail);
     }
     async function photoMenu() {
@@ -763,10 +763,10 @@
         if (v === 'edit') {
             const r = await openInputModal({ title: '編輯說明', fields: [{ key: 'caption', value: p.caption || '', placeholder: `說明文字（${CAP} 字內）`, max: CAP }], submitLabel: '儲存' });
             if (!r) return;
-            if ((r.caption || '').length > CAP) { alert(`說明最多 ${CAP} 字，請縮短後再儲存`); return; }
+            if ((r.caption || '').length > CAP) { notify(`說明最多 ${CAP} 字，請縮短後再儲存`); return; }
             manageDb().ref(`highlights/${p.day}/${p.id}`).update({ caption: r.caption || '', mentions: mentionsOrNull(r.caption || ''), mentionAll: hasAll(r.caption) || null })
-                .catch((e) => alert('儲存失敗：' + (e.code === 'PERMISSION_DENIED' ? '沒有權限，或這張是舊照片（請刪除後重新上傳）。' : e.message)));
-        } else if (confirm('確定要刪除這張照片嗎？留言和心情也會一起刪除。' + (isCld(p.url) ? '\n\n（這張存在 Cloudinary，原圖需要管理員到 Cloudinary 後台刪除）' : ''))) {
+                .catch((e) => notify('儲存失敗：' + (e.code === 'PERMISSION_DENIED' ? '沒有權限，或這張是舊照片（請刪除後重新上傳）。' : e.message)));
+        } else if (await ask('確定要刪除這張照片嗎？留言和心情也會一起刪除。' + (isCld(p.url) ? '\n\n（這張存在 Cloudinary，原圖需要管理員到 Cloudinary 後台刪除）' : ''))) {
             manageDb().ref(`hl_rts/${p.day}/${p.id}`).remove().catch(() => { })
                 .then(() => manageDb().ref().update({ [`highlights/${p.day}/${p.id}`]: null, [`hl_react/${p.day}/${p.id}`]: null, [`hl_comments/${p.day}/${p.id}`]: null }))
                 .then(() => { if (!isCld(p.url)) markImgDeleted(p.id); }).catch(fail);
@@ -782,14 +782,14 @@
         if (v === '+') {
             const r = await openInputModal({ title: '新增表情', fields: [{ key: 'e', placeholder: '貼上一個 emoji', max: 16 }], submitLabel: '新增' });
             if (!r || !r.e) return;
-            if (list.some(em => em.e === r.e)) { alert('這個表情已經有了'); return; }
+            if (list.some(em => em.e === r.e)) { notify('這個表情已經有了'); return; }
             const o = list.reduce((m, em) => Math.max(m, em.o), -1) + 1;
             (S.emojis ? ref.push({ e: r.e, o }) : ref.set({ ...Object.fromEntries(list.map(em => [em.k, { e: em.e, o: em.o }])), x1: { e: r.e, o } })).catch(fail);
         } else {
             const em = list.find(x => x.k === v);
-            if (emoUses(v)) { alert(`已經有人用過 ${em.e}，不能刪除。`); return; }
-            if (list.length <= 1) { alert('至少要保留一個表情'); return; }
-            if (confirm(`確定要刪除 ${em.e} 嗎？`)) ref.child(v).remove().catch(fail);
+            if (emoUses(v)) { notify(`已經有人用過 ${em.e}，不能刪除。`); return; }
+            if (list.length <= 1) { notify('至少要保留一個表情'); return; }
+            if (await ask(`確定要刪除 ${em.e} 嗎？`)) ref.child(v).remove().catch(fail);
         }
     }
 
@@ -942,10 +942,10 @@
         tick();
         pump({ force: true });
     }
-    function delTask(id) {
+    async function delTask(id) {
         const t = S.tasks.find(x => x.id === id);
         if (!t || BUSY.includes(t.st)) return;
-        if (!confirm('確定要刪除這張還沒上傳的照片嗎？刪掉就救不回來了。')) return;
+        if (!await ask('確定要刪除這張還沒上傳的照片嗎？刪掉就救不回來了。')) return;
         dropTask(t);
         tick();
     }

@@ -111,7 +111,7 @@
     const canAct = (pid) => isEditor || boundToMe(pid);
     const actDb = (pid) => (boundToMe(pid) ? db : adminDb);
     function guard() { if (isOffline()) { offlineAlert(); return false; } return true; }
-    function fail(e) { alert('操作失敗：' + (e && e.code === 'PERMISSION_DENIED' ? '沒有權限（請確認 Firebase Rules 已更新）' : (e && e.message) || e)); }
+    function fail(e) { notify('操作失敗：' + (e && e.code === 'PERMISSION_DENIED' ? '沒有權限（請確認 Firebase Rules 已更新）' : (e && e.message) || e)); }
     let toastT = null;
     function toast(t) {
         const el = $('lg-toast');
@@ -277,23 +277,23 @@
         if (act === 'p-rename') {
             const r = await openInputModal({ title: '修改團員名稱', fields: [{ key: 'name', value: p.name, max: 20 }], submitLabel: '儲存' });
             if (!r || !r.name || r.name === p.name) return;
-            if (order().some((k) => k !== id && P()[k].name === r.name)) return alert('名單裡已經有這個名字');
+            if (order().some((k) => k !== id && P()[k].name === r.name)) return notify('名單裡已經有這個名字');
             ref(wdb()).update({ name: r.name }).catch(fail);
         } else if (act === 'p-bind') {
             if (!memberUser) return;
-            if (!confirm(`把你的帳號（${currentUserName}）綁定到「${p.name}」？\n綁定後才能以本人身分標記轉帳與確認收款。`)) return;
+            if (!await ask(`把你的帳號（${currentUserName}）綁定到「${p.name}」？\n綁定後才能以本人身分標記轉帳與確認收款。`)) return;
             ref(db).update({ uid: memberUser.uid }).then(() => toast('已綁定')).catch(fail);
         } else if (act === 'p-unbind') {
             const own = p.uid === myUid();
             if (!own && !isEditor) return;
-            if (!confirm(`解除「${p.name}」的帳號綁定？`)) return;
+            if (!await ask(`解除「${p.name}」的帳號綁定？`)) return;
             ref(own ? db : adminDb).update({ uid: null }).then(() => toast('已解除綁定')).catch(fail);
         } else if (act === 'p-active') {
             ref(wdb()).update({ active: p.active === false }).catch(fail);
         } else if (act === 'p-del') {
-            if (usedPeople().has(id)) return alert('這位團員已經出現在帳目裡，只能改名或停用。');
-            if (p.uid && p.uid !== myUid() && !isEditor) return alert('這位團員已綁定其他帳號，需由本人或管理員先解除綁定。');
-            if (!confirm(`確定要刪除團員「${p.name}」嗎？`)) return;
+            if (usedPeople().has(id)) return notify('這位團員已經出現在帳目裡，只能改名或停用。');
+            if (p.uid && p.uid !== myUid() && !isEditor) return notify('這位團員已綁定其他帳號，需由本人或管理員先解除綁定。');
+            if (!await ask(`確定要刪除團員「${p.name}」嗎？`)) return;
             ref(p.uid && p.uid !== myUid() ? adminDb : wdb()).remove().catch(fail);
         }
     }
@@ -487,7 +487,7 @@
         const c = computeForm();
         if (c.errs.length) return;
         const f = S.form, m = me(), t = R()[f.cur], o = S.editOrig;
-        if (S.editId && !XE(S.editId)) { alert('這筆支出已經被刪除了。'); cancelEdit(); return; }
+        if (S.editId && !XE(S.editId)) { notify('這筆支出已經被刪除了。'); cancelEdit(); return; }
         const rateRef = f.cur === BASE ? 'base'
             : (o && o.cur === f.cur && o.rate === c.rate) ? (o.rateRef || 'manual')
             : (t && t.rate === c.rate) ? `table:${f.cur}@${t.ts || 0}` : 'manual';
@@ -515,11 +515,11 @@
         S.saving = false;
         renderPreview();
     }
-    function startEdit(id) {
+    async function startEdit(id) {
         const e = XE(id), pe = isP(id);
         if (!e) return;
-        if (!pe && planLocked()) return alert(LOCK_MSG);
-        if (editDirty() && !confirm('目前編輯中的支出有尚未儲存的修改，確定要放棄並改編輯這一筆嗎？')) return;
+        if (!pe && planLocked()) return notify(LOCK_MSG);
+        if (editDirty() && !await ask('目前編輯中的支出有尚未儲存的修改，確定要放棄並改編輯這一筆嗎？')) return;
         S.editId = id;
         S.editOrig = e;
         S.form = {
@@ -571,7 +571,7 @@
     function refreshPersonalPending() { renderPending(); if (S.filter.scope === 'personal') renderItems(); }
     function openDetail(did) {
         if (!window.LedgerDetail) return toast('明細分帳模組載入中，請稍後再試');
-        if (!curs().includes('JPY')) return alert('匯率表沒有 JPY，請管理員先到「匯率」頁新增日圓。');
+        if (!curs().includes('JPY')) return notify('匯率表沒有 JPY，請管理員先到「匯率」頁新增日圓。');
         const people = activeIds().map((id) => ({ id, name: pname(id) }));
         if (!people.length) return toast('請先在上方「團員名單」新增團員');
         LedgerDetail.open({
@@ -607,11 +607,11 @@
         if (!guard()) return;
         const e = E()[id];
         if (!e || !e.rf) return;
-        if (planLocked()) return alert(LOCK_MSG);
-        if (refundOf(id).length) return alert('這筆已經分配過退稅了。');
+        if (planLocked()) return notify(LOCK_MSG);
+        if (refundOf(id).length) return notify('這筆已經分配過退稅了。');
         const rf = Object.fromEntries(Object.entries(e.rf).filter(([p, v]) => P()[p] && v > 0));
         const keys = Object.keys(rf), sum = keys.reduce((s, p) => s + rf[p], 0), dec = Number.isInteger(e.dec) ? e.dec : decOf(e.cur);
-        if (!keys.some((p) => p !== e.payer)) return alert('這筆沒有需要退還給朋友的退稅。');
+        if (!keys.some((p) => p !== e.payer)) return notify('這筆沒有需要退還給朋友的退稅。');
         let amt, rate, fee = null, v = { amt: C.toPlain(sum, dec), rate: '', fee: '' };
         for (;;) {
             const r = await openInputModal({ title: '退稅分配', submitLabel: '下一步', fields: [
@@ -623,10 +623,10 @@
             if (!r) return;
             v = { amt: r.amt, rate: r.rate, fee: r.fee };
             amt = C.parseAmount(r.amt, dec); rate = C.parseRate(r.rate);
-            if (!amt.ok || amt.v <= 0) { alert('退稅總額：' + (amt.err || '必須大於零')); continue; }
-            if (!rate.ok) { alert('匯率：' + rate.err); continue; }
+            if (!amt.ok || amt.v <= 0) { notify('退稅總額：' + (amt.err || '必須大於零')); continue; }
+            if (!rate.ok) { notify('匯率：' + rate.err); continue; }
             fee = r.fee ? C.parseAmount(r.fee, BASE_DEC) : null;
-            if (fee && (!fee.ok || fee.v <= 0)) { alert('手續費：' + (fee.err || '必須大於零')); continue; }
+            if (fee && (!fee.ok || fee.v <= 0)) { notify('手續費：' + (fee.err || '必須大於零')); continue; }
             break;
         }
         const alloc = C.allocate(amt.v, keys.map((p) => rf[p])), m = me(), recs = [];
@@ -646,7 +646,7 @@
             const fp = order().filter((p) => e.shares && e.shares[p] && e.shares[p].o > 0), fa = C.allocate(fee.v, fp.map((p) => e.shares[p].o));
             const mem = fp.filter((p, i) => fa[i] > 0), parts = Object.fromEntries(fp.map((p, i) => [p, C.toPlain(fa[i], BASE_DEC)]).filter(([p]) => mem.includes(p)));
             const sp = mem.length ? C.computeSplit({ amount: fee.v, dec: BASE_DEC, mode: 'amount', members: mem, parts, rate: '1', baseDec: BASE_DEC }) : null;
-            if (!sp || !sp.ok) return alert('手續費分攤失敗，這筆支出沒有可分攤的成員。');
+            if (!sp || !sp.ok) return notify('手續費分攤失敗，這筆支出沒有可分攤的成員。');
             feeRec = { mem, fa: Object.fromEntries(fp.map((p, i) => [p, fa[i]])), rec: {
                 title: `手續費：${e.title || ''}`.slice(0, 50), amount: fee.v, cur: BASE, dec: BASE_DEC, rate: '1', rateRef: 'base', base: BASE, baseAmt: sp.baseAmt,
                 date: today(), payer: e.payer, mode: 'amount', unit: null, parts, shares: sp.shares, seed: 0, cat: e.cat || '其他',
@@ -654,8 +654,8 @@
                 by: m.uid, byName: m.name, ts: TS(), updBy: m.uid, updName: m.name, uts: TS()
             } };
         }
-        if (!recs.length) return alert('分配後沒有朋友分到金額。');
-        if (!confirm(`建立 ${recs.length} 筆退稅返還？\n` + recs.map((x) => `${pname(x.p)} 收到 ${money(x.a, e.cur)}（≈ ${money(x.rec.baseAmt, BASE)}）`).join('\n') + `\n\n由 ${pname(e.payer)} 退還，匯率 1 ${e.cur} = ${rate.s} ${BASE}` + (feeRec ? `\n\n另建立手續費 ${money(fee.v, BASE)}（${pname(e.payer)} 付款）：\n` + feeRec.mem.map((p) => `${pname(p)} 分攤 ${money(feeRec.fa[p], BASE)}`).join('\n') : ''))) return;
+        if (!recs.length) return notify('分配後沒有朋友分到金額。');
+        if (!await ask(`建立 ${recs.length} 筆退稅返還？\n` + recs.map((x) => `${pname(x.p)} 收到 ${money(x.a, e.cur)}（≈ ${money(x.rec.baseAmt, BASE)}）`).join('\n') + `\n\n由 ${pname(e.payer)} 退還，匯率 1 ${e.cur} = ${rate.s} ${BASE}` + (feeRec ? `\n\n另建立手續費 ${money(fee.v, BASE)}（${pname(e.payer)} 付款）：\n` + feeRec.mem.map((p) => `${pname(p)} 分攤 ${money(feeRec.fa[p], BASE)}`).join('\n') : ''))) return;
         const ref = wdb().ref('ledger/expenses'), up = {};
         recs.forEach((x) => { up[ref.push().key] = x.rec; });
         if (feeRec) up[ref.push().key] = feeRec.rec;
@@ -670,11 +670,11 @@
         wdb().ref('ledger/cats').push({ name: r.name, by: currentUserUid, ts: TS() })
             .then(() => { S.form.cat = r.name; refreshForm(); toast('已新增類別'); }).catch(fail);
     }
-    function delCat(name = S.form.cat) {
+    async function delCat(name = S.form.cat) {
         const c = catEntry(name);
         if (!c || !guard()) return;
-        if (catUses(name)) return alert(`「${name}」還有 ${catUses(name)} 筆支出在使用，不能刪除。`);
-        if (!confirm(`刪除「${name}」類別？`)) return;
+        if (catUses(name)) return notify(`「${name}」還有 ${catUses(name)} 筆支出在使用，不能刪除。`);
+        if (!await ask(`刪除「${name}」類別？`)) return;
         wdb().ref('ledger/cats/' + c[0]).remove()
             .then(() => { if (S.form.cat === name) S.form.cat = CATS[0]; refreshForm(); toast('已刪除類別'); }).catch(fail);
     }
@@ -683,7 +683,7 @@
         if (!c || !guard()) return;
         const r = await openInputModal({ title: `「${name}」改名`, fields: [{ key: 'name', value: name, placeholder: '類別名稱（最多 10 字）', max: 10 }], submitLabel: '儲存' });
         if (!r || !r.name || r.name === name) return;
-        if (cats().includes(r.name)) return alert('已經有這個類別');
+        if (cats().includes(r.name)) return notify('已經有這個類別');
         const up = { [`cats/${c[0]}/name`]: r.name };
         Object.entries(E()).forEach(([id, e]) => { if (e.cat === name) up[`expenses/${id}/cat`] = r.name; });
         const pu = {};
@@ -835,7 +835,7 @@
     }
     function openImport() {
         if (!guard()) return;
-        if (!myPid()) return alert('要先綁定自己的帳號才能匯入：到「記帳」分頁的團員名單，按自己名字旁的「綁定我」。');
+        if (!myPid()) return notify('要先綁定自己的帳號才能匯入：到「記帳」分頁的團員名單，按自己名字旁的「綁定我」。');
         if (!impCands().length) return toast('沒有可匯入的支出（都已匯入過，或你沒有分攤）');
         flOpen('imp');
     }
@@ -860,19 +860,19 @@
         if (!guard()) return;
         if (!window.LedgerDetail || !LedgerDetail.openPersonal) return toast('明細分帳模組載入中，請稍後再試');
         const t = R().JPY, r = t && C.parseRate(t.rate);
-        if (!r || !r.ok) return alert('匯率表沒有 JPY，請管理員先到「匯率」頁新增日圓。');
+        if (!r || !r.ok) return notify('匯率表沒有 JPY，請管理員先到「匯率」頁新增日圓。');
         LedgerDetail.openPersonal({ id: did || '', cats: cats(), pays: PAYS, today: today(), onApply: saveReceiptItems, onClose: refreshPersonalPending });
     }
     // 一張收據的每個品項各寫一筆個人支出（日圓），以同一個 rg 串成群組；一次批次寫入
     function saveReceiptItems(p) {
         if (!guard()) return false;
         const t = R().JPY, r = C.parseRate(t && t.rate), m = me(), ref = xref(true), up = {}, dec = decOf('JPY');
-        if (!r.ok) { alert('JPY 匯率無效，請先到「匯率」頁確認。'); return false; }
+        if (!r.ok) { notify('JPY 匯率無效，請先到「匯率」頁確認。'); return false; }
         let n = 0;
         for (const rc of p.receipts) {
             for (const x of rc.rows) {
                 const sp = C.computeSplit({ amount: x.amount, dec, mode: 'equal', members: ['me'], rate: r.s, baseDec: BASE_DEC, seed: 0, bias: [0] });
-                if (!sp.ok) { alert(`「${x.title}」無法換算：${sp.errors.join('、')}`); return false; }
+                if (!sp.ok) { notify(`「${x.title}」無法換算：${sp.errors.join('、')}`); return false; }
                 up[ref.push().key] = {
                     title: x.title.slice(0, 50), amount: x.amount, cur: 'JPY', dec, rate: r.s, rateRef: `table:JPY@${t.ts || 0}`, base: BASE, baseAmt: sp.baseAmt,
                     date: rc.date, pay: rc.pay, payer: 'me', mode: 'equal', unit: null, parts: null, rf: null, shares: sp.shares, seed: 0, cat: x.cat,
@@ -903,9 +903,9 @@
             const f = (k, v) => { up[`${x.rowId}/${k}`] = v; };
             if (!p.legacy && x.amount > 0 && x.amount !== e.amount) {
                 const rate = e.rate != null ? e.rate : cr.s;
-                if (rate == null) { alert('JPY 匯率無效，請先到「匯率」頁確認。'); return false; }
+                if (rate == null) { notify('JPY 匯率無效，請先到「匯率」頁確認。'); return false; }
                 const sp = C.computeSplit({ amount: x.amount, dec: Number.isInteger(e.dec) ? e.dec : decOf('JPY'), mode: 'equal', members: ['me'], rate, baseDec: BASE_DEC, seed: 0, bias: [0] });
-                if (!sp.ok) { alert(`「${e.title || ''}」無法換算：${sp.errors.join('、')}`); return false; }
+                if (!sp.ok) { notify(`「${e.title || ''}」無法換算：${sp.errors.join('、')}`); return false; }
                 f('amount', x.amount); f('baseAmt', sp.baseAmt); f('shares', sp.shares);
             }
             f('date', p.date); f('pay', p.pay); f('cat', x.cat); f('rgName', p.name.slice(0, 50));
@@ -917,10 +917,10 @@
         if (!n && !d) return true;
         return xref(true).update(up).then(() => { toast(`已更新收據（${n} 筆${d ? `，刪除 ${d} 筆` : ''}）`); return true; }).catch((er) => { fail(er); return false; });
     }
-    function delReceipt(rid) {
+    async function delReceipt(rid) {
         const ids = Object.entries(PE()).filter(([, e]) => e && e.rg === rid).map(([id]) => id);
         if (!ids.length || !guard()) return;
-        if (!confirm(`確定要刪除整張收據「${PE()[ids[0]].rgName || ''}」的 ${ids.length} 筆個人支出嗎？此動作無法還原。`)) return;
+        if (!await ask(`確定要刪除整張收據「${PE()[ids[0]].rgName || ''}」的 ${ids.length} 筆個人支出嗎？此動作無法還原。`)) return;
         xref(true).update(Object.fromEntries(ids.map((id) => [id, null]))).then(() => { delete S.rgOpen[rid]; toast('已刪除'); }).catch(fail);
     }
     // 同一張收據的品項在列表收成一列，點開才展開
@@ -1065,29 +1065,29 @@
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         toast(`已匯出 ${list.length} 筆`);
     }
-    function delExpense(id) {
+    async function delExpense(id) {
         const e = XE(id), pe = isP(id);
         if (!e || !guard()) return;
         if (pe) {
-            if (!confirm(`確定要刪除個人支出「${e.title}」嗎？`)) return;
+            if (!await ask(`確定要刪除個人支出「${e.title}」嗎？`)) return;
             return xref(true).child(id).remove().then(() => { toast('已刪除'); if (S.editId === id) cancelEdit(); }).catch(fail);
         }
-        if (planLocked()) return alert(LOCK_MSG);
-        if (settledExp(e, cpMap())) return alert(SETTLED_MSG);
+        if (planLocked()) return notify(LOCK_MSG);
+        if (settledExp(e, cpMap())) return notify(SETTLED_MSG);
         const im = C.deleteImpact(order(), E(), T(), id, unitOpts()), UC = unitCur();
         const net = (v) => (v > 0 ? `應收 ${money(v, UC)}` : v < 0 ? `應付 ${money(-v, UC)}` : '平衡');
         const warn = im.warn ? `\n\n⚠️ 已有轉帳紀錄，刪除後清帳會失衡：\n未結清 ${money(im.open0, UC)} → ${money(im.open1, UC)}\n${im.changes.slice(0, 8).map((c) => `${pname(c.p)}：${net(c.from)} → ${net(c.to)}`).join('\n')}${im.eidTr ? '\n（已有人依這筆支出先轉帳）' : ''}\n已記錄的轉帳不會被刪除，需要另外補轉或退回。` : '';
-        if (!confirm(`確定要刪除「${e.title}」嗎？\n刪除後結算會自動重新計算，並保留在「已刪除紀錄」，可以還原。${warn}`)) return;
+        if (!await ask(`確定要刪除「${e.title}」嗎？\n刪除後結算會自動重新計算，並保留在「已刪除紀錄」，可以還原。${warn}`)) return;
         const m = me();
         wdb().ref('ledger').update({ ['expenses/' + id]: null, ['deleted/' + id]: { ...e, delBy: m.uid, delName: m.name, delTs: TS() } })
             .then(() => { toast('已刪除'); if (S.editId === id) cancelEdit(); }).catch(fail);
     }
-    function restoreExpense(id) {
+    async function restoreExpense(id) {
         const e = (D().deleted || {})[id];
         if (!e || !guard()) return;
-        if (planLocked()) return alert(LOCK_MSG);
+        if (planLocked()) return notify(LOCK_MSG);
         if (E()[id]) return toast('這筆已經存在');
-        if (!confirm(`還原「${e.title}」？\n會重新列入結算。`)) return;
+        if (!await ask(`還原「${e.title}」？\n會重新列入結算。`)) return;
         const { delBy, delName, delTs, ...rec } = e;
         wdb().ref('ledger').update({ ['expenses/' + id]: rec, ['deleted/' + id]: null }).then(() => toast('已還原')).catch(fail);
     }
@@ -1236,9 +1236,9 @@
         }
         $('lg-s-settle').innerHTML = h;
     }
-    function markPaid(from, to, amt, eid, pk) {
+    async function markPaid(from, to, amt, eid, pk) {
         if (!guard() || !canAct(from) || !(amt > 0)) return;
-        if (!pk && planLocked()) return alert('清帳方案已鎖定，請依方案裡的項目標記轉帳。');
+        if (!pk && planLocked()) return notify('清帳方案已鎖定，請依方案裡的項目標記轉帳。');
         if (pk) {
             const ps = C.planState(order(), E(), T(), D().plan, unitOpts()), it = ps && !ps.done && ps.items.find((x) => x.key === pk);
             if (!it || it.status !== 'todo' || it.from !== from || it.to !== to || it.amt !== amt) return toast('這份清帳方案已變動，請重新整理');
@@ -1249,33 +1249,33 @@
         if (eid && Object.values(T()).some((t) => t.eid === eid && t.from === from && t.status !== 'void')) return toast('這筆已經先轉帳過了');
         const U = unitOpts(), UC = unitCur();
         const shown = U ? `${money(amt, UC)}（≈ ${money(C.convert(amt, U.dec, U.rate, BASE_DEC), BASE)}）` : money(amt, BASE);
-        if (!confirm(`確認 ${pname(from)} 已轉帳 ${shown} 給 ${pname(to)}？${e ? `\n（依「${e.title}」的分攤先轉帳）` : ''}\n\n會先計入餘額，等待 ${pname(to)} 確認收款。`)) return;
+        if (!await ask(`確認 ${pname(from)} 已轉帳 ${shown} 給 ${pname(to)}？${e ? `\n（依「${e.title}」的分攤先轉帳）` : ''}\n\n會先計入餘額，等待 ${pname(to)} 確認收款。`)) return;
         const m = me();
         actDb(from).ref('ledger/transfers').push({ from, to, amt: U ? Math.max(1, C.convert(amt, U.dec, U.rate, BASE_DEC)) : amt, ...(U ? { amtJ: amt } : {}), cur: BASE, status: 'paid', ...(eid ? { eid } : {}), ...(pk ? { plan: D().plan.id, pk } : {}), paidBy: m.uid, paidName: m.name, paidTs: TS() })
             .then(() => toast('已標記轉帳')).catch(fail);
     }
-    function lockPlan() {
+    async function lockPlan() {
         if (!isEditor || !guard()) return;
         const U = unitOpts(), sug = C.settle(order(), C.balances(order(), E(), T(), U));
         if (!sug.length) return toast('目前沒有需要轉帳的項目');
         const cur = D().plan ? C.planState(order(), E(), T(), D().plan, U) : null, re = !!cur && !cur.done;
-        if (!confirm(`${re ? '重新鎖定' : '鎖定'}目前的清帳建議（共 ${sug.length} 筆）？\n鎖定後方案固定，不會因為誰先轉帳而改變；之後帳務有變動時需要重新鎖定。${re ? '\n舊方案會被取代，已完成的轉帳照常計入。' : ''}`)) return;
+        if (!await ask(`${re ? '重新鎖定' : '鎖定'}目前的清帳建議（共 ${sug.length} 筆）？\n鎖定後方案固定，不會因為誰先轉帳而改變；之後帳務有變動時需要重新鎖定。${re ? '\n舊方案會被取代，已完成的轉帳照常計入。' : ''}`)) return;
         const m = me();
         adminDb.ref('ledger/plan').set({ id: Date.now().toString(36), ts: TS(), by: m.uid, byName: m.name, cur: U ? U.cur : BASE, items: Object.fromEntries(sug.map((x, i) => ['i' + i, { from: x.from, to: x.to, amt: x.amt }])) })
             .then(() => toast('已鎖定清帳方案')).catch(fail);
     }
-    function unlockPlan() {
-        if (!isEditor || !guard() || !confirm('解除鎖定清帳方案？\n已記錄的轉帳不會被刪除，清帳建議會恢復成依目前帳務自動計算。')) return;
+    async function unlockPlan() {
+        if (!isEditor || !guard() || !await ask('解除鎖定清帳方案？\n已記錄的轉帳不會被刪除，清帳建議會恢復成依目前帳務自動計算。')) return;
         adminDb.ref('ledger/plan').remove().then(() => toast('已解除鎖定')).catch(fail);
     }
-    function setTransfer(id, status) {
+    async function setTransfer(id, status) {
         const t = T()[id];
         if (!t || t.status !== 'paid' || !guard()) return;
         const who = status === 'done' || canAct(t.to) ? t.to : t.from;
         if (!canAct(who)) return;
         const msg = status === 'done' ? `確認已收到 ${pname(t.from)} 轉來的 ${money(C.transferAmount(t, unitOpts()), unitCur())}？`
             : `確定要${who === t.to ? '退回' : '取消'}這筆轉帳嗎？金額會重新列入待結清。`;
-        if (!confirm(msg)) return;
+        if (!await ask(msg)) return;
         const m = me(), k = status === 'done' ? 'done' : 'void';
         actDb(who).ref('ledger/transfers/' + id).update({ status, [k + 'By']: m.uid, [k + 'Name']: m.name, [k + 'Ts']: TS() })
             .then(() => toast(status === 'done' ? '已確認收款' : '已退回')).catch(fail);
@@ -1352,19 +1352,19 @@
         const rt = R();
         if (act === 'fx-add') {
             const iso = isoCurs();
-            const ask = openInputModal({ title: '新增幣別', fields: [{ key: 'code', placeholder: '點選或打字搜尋，例：泰銖、THB', max: 30 }, { key: 'rate', placeholder: '1 單位外幣 = ? TWD（留空＝用 API 建議值）' }], submitLabel: '新增' });
+            const pending = openInputModal({ title: '新增幣別', fields: [{ key: 'code', placeholder: '點選或打字搜尋，例：泰銖、THB', max: 30 }, { key: 'rate', placeholder: '1 單位外幣 = ? TWD（留空＝用 API 建議值）' }], submitLabel: '新增' });
             const ci = document.getElementById('im-code');
             if (ci) { ci.dataset.pick = 'iso'; ci.setAttribute('autocomplete', 'off'); ci.readOnly = true; ci.setAttribute('inputmode', 'none'); }
-            const r = await ask;
+            const r = await pending;
             if (!r) return;
             const code = resolveCur(r.code, iso) || String(r.code || '').trim().toUpperCase();
-            if (!/^[A-Z]{3}$/.test(code)) return alert('請輸入 3 個英文字母的幣別代碼');
-            if (code === BASE || rt[code]) return alert('這個幣別已經存在');
+            if (!/^[A-Z]{3}$/.test(code)) return notify('請輸入 3 個英文字母的幣別代碼');
+            if (code === BASE || rt[code]) return notify('這個幣別已經存在');
             let dec = DEC_FIX[code];
-            if (dec === undefined) { try { dec = new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits; } catch (e) { return alert('無法辨識的幣別代碼'); } }
+            if (dec === undefined) { try { dec = new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits; } catch (e) { return notify('無法辨識的幣別代碼'); } }
             const raw = r.rate || sugg(code) || '';
             const p = C.parseRate(raw);
-            if (!p.ok) return alert(raw ? '匯率' + p.err : '請輸入匯率，或先抓取 API 匯率');
+            if (!p.ok) return notify(raw ? '匯率' + p.err : '請輸入匯率，或先抓取 API 匯率');
             writeRate(code, p.s, dec, r.rate ? 'manual' : 'api:' + S.fx.src).then(() => toast('已新增 ' + code)).catch(fail);
         } else if (act === 'fx-edit') {
             const cr = rt[cur];
@@ -1372,19 +1372,19 @@
             const r = await openInputModal({ title: `修改 ${curLabel(cur)} 匯率`, fields: [{ type: 'note', text: `1 ${cur} = ? ${BASE}\n只影響之後新增的支出，已記錄的支出不會變動。` }, { key: 'rate', value: cr.rate }], submitLabel: '儲存' });
             if (!r) return;
             const p = C.parseRate(r.rate);
-            if (!p.ok) return alert('匯率' + p.err);
+            if (!p.ok) return notify('匯率' + p.err);
             if (p.s === cr.rate) return;
             writeRate(cur, p.s, decOf(cur), 'manual').then(() => toast('已更新匯率')).catch(fail);
         } else if (act === 'fx-apply') {
             const s = sugg(cur);
             if (!s) return;
-            if (!confirm(`把 ${cur} 匯率${rt[cur] ? `從 ${rt[cur].rate} ` : ''}改成 ${s}？\n只影響之後新增的支出。`)) return;
+            if (!await ask(`把 ${cur} 匯率${rt[cur] ? `從 ${rt[cur].rate} ` : ''}改成 ${s}？\n只影響之後新增的支出。`)) return;
             let dec = rt[cur] ? decOf(cur) : DEC_FIX[cur];
             if (dec === undefined) { try { dec = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) { dec = 2; } }
             writeRate(cur, s, dec, 'api:' + S.fx.src).then(() => toast('已套用')).catch(fail);
         } else if (act === 'fx-del') {
-            if (usedCurs().has(cur)) return alert('已經有支出使用這個幣別，不能刪除。');
-            if (!confirm(`確定要刪除 ${cur} 嗎？`)) return;
+            if (usedCurs().has(cur)) return notify('已經有支出使用這個幣別，不能刪除。');
+            if (!await ask(`確定要刪除 ${cur} 嗎？`)) return;
             adminDb.ref('ledger/rates/' + cur).remove().catch(fail);
         }
     }
@@ -1686,7 +1686,7 @@
     // ---------- 事件 ----------
     function bindEvents() {
         const root = $('ledger-root');
-        root.addEventListener('click', (ev) => {
+        root.addEventListener('click', async (ev) => {
             const b = ev.target.closest('[data-act]');
             if (!b || !root.contains(b) || b.disabled) return;
             const act = b.dataset.act, v = b.dataset.v, id = b.dataset.id, f = S.form;
@@ -1721,13 +1721,13 @@
             else if (act === 'st-open') { S.stOpen[b.dataset.k] = !S.stOpen[b.dataset.k]; renderSettle(); }
             else if (act === 'fill') fillParts();
             else if (act === 'detail') openDetail(id);
-            else if (act === 'detail-del') { if (confirm('刪除這份待處理的明細分帳？')) { LedgerDetail.remove(id); if (f.dtId === id) f.dtId = null; renderPending(); } }
+            else if (act === 'detail-del') { if (await ask('刪除這份待處理的明細分帳？')) { LedgerDetail.remove(id); if (f.dtId === id) f.dtId = null; renderPending(); } }
             else if (act === 'exp-refund') refundFlow(id);
             else if (act === 'rate-table') { f.rate = null; renderRate(); renderPreview(); }
             else if (act === 'rate-custom') { const t = R()[f.cur]; f.rate = t ? t.rate : ''; renderRate(); renderPreview(); }
             else if (act === 'save') saveExpense();
-            else if (act === 'clear-form') { if (confirm('確定要清空目前輸入的內容嗎？')) { S.form = blankForm({ date: f.date, cur: f.cur, scope: f.scope }); writeForm(); } }
-            else if (act === 'cancel-edit') { if (!editDirty() || confirm('這筆支出有尚未儲存的修改，確定要放棄嗎？')) cancelEdit(); }
+            else if (act === 'clear-form') { if (await ask('確定要清空目前輸入的內容嗎？')) { S.form = blankForm({ date: f.date, cur: f.cur, scope: f.scope }); writeForm(); } }
+            else if (act === 'cancel-edit') { if (!editDirty() || await ask('這筆支出有尚未儲存的修改，確定要放棄嗎？')) cancelEdit(); }
             else if (act === 'exp-open') { S.open = S.open === id ? null : id; renderItems(); }
             else if (act === 'fold-all') {
                 const ds = [...new Set(filtered().map(([, e]) => e.date || '（無日期）'))], shut = !ds.every((d) => S.listShut[d]);
@@ -1743,7 +1743,7 @@
             else if (act === 'exp-restore') restoreExpense(id);
             else if (act === 'imp-open') openImport();
             else if (act === 'rcpt-open') openReceiptImport(id);
-            else if (act === 'rcpt-del') { if (confirm('刪除這份待處理的收據匯入？')) { LedgerDetail.removePersonal(id); refreshPersonalPending(); } }
+            else if (act === 'rcpt-del') { if (await ask('刪除這份待處理的收據匯入？')) { LedgerDetail.removePersonal(id); refreshPersonalPending(); } }
             else if (act === 'rg-open') { const ro = S.rgOpen || (S.rgOpen = {}); ro[id] = !ro[id]; renderItems(); }
             else if (act === 'rg-edit') openReceiptEdit(id);
             else if (act === 'rg-del') delReceipt(id);
