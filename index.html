@@ -227,8 +227,10 @@
         #site-header.hc { padding-top: 14px; padding-bottom: 14px; }
         #site-header.hc #site-eyebrow, #site-header.hc #site-subtitle { display: none; }
         #site-header.hc #site-title { line-height: 24px; margin-top: 0; }
-        #site-header.hc #nt-bell { top: 7px; }
+        #site-header.hc #nt-bell, #site-header.hc #dr-gear { top: 7px; }
         #nt-bell { position: absolute; top: .55rem; right: .7rem; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        #dr-gear { position: absolute; z-index: 1; top: .55rem; left: .7rem; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        #dr-gear.hidden { display: none; }
         #nt-bell b { position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #d97706; color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; }
         #nt-bell b:empty { display: none; }
         #nt-bell.fb { animation: ntFlash .9s ease-in-out infinite; }
@@ -394,7 +396,37 @@
         #id-tab.hidden, #id-tab > span.hidden, #identity-bar.open #id-tab, #add-admin-btn.hidden, #add-member-btn.hidden { display: none; }
         #identity-bar.open #add-admin-btn, #identity-bar.open #add-member-btn { height: auto; margin: 0; padding: 6px 12px; border: 1px solid #e5e7eb; border-radius: 9999px; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1); color: #3b4d43; }
         #identity-bar.open #add-admin-btn::before, #identity-bar.open #add-member-btn::before { display: none; }
-        #identity-bar:not(.open) #edit-controls, #identity-bar:not(.open) #member-controls { display: none; }
+        #save-btn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h, 67px) + .75rem); z-index: 50; padding: 9px 20px; border-radius: 9999px; background: #3b4d43; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.25); white-space: nowrap; }
+        #save-btn.dirty { background: #d97706; }
+        #save-btn.hidden { display: none; }
+        #drawer { position: fixed; inset: 0; z-index: 57; }
+        #drawer.hidden { display: none; }
+        #drawer-mask { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+        #drawer-panel { position: absolute; left: 0; top: 0; bottom: 0; width: 82%; max-width: 320px; background: #fffaf0; display: flex; flex-direction: column; overflow-y: auto; box-shadow: 4px 0 18px rgba(0,0,0,.25); animation: drIn .2s ease-out; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+        @keyframes drIn { from { transform: translateX(-100%); } to { transform: none; } }
+        .dr-head { display: flex; align-items: center; gap: 12px; background: #e9d9a6; padding: max(1.25rem, env(safe-area-inset-top)) 14px 14px 16px; }
+        .dr-av { flex: none; width: 48px; height: 48px; border-radius: 9999px; background: #fff; border: 2px solid #3b4d43; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .dr-who { min-width: 0; flex: 1; color: #3b4d43; }
+        .dr-who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #dr-name { font-size: 17px; font-weight: 700; }
+        #dr-trip { font-size: 11px; opacity: .75; }
+        #dr-role { display: inline-block; margin-top: 2px; padding: 0 8px; border-radius: 9999px; background: #fff; font-size: 10px; font-weight: 700; }
+        .dr-x { flex: none; align-self: flex-start; width: 28px; height: 28px; border-radius: 9999px; background: #fff; color: #3b4d43; font-size: 13px; font-weight: 700; }
+        .dr-quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
+        .dr-quick > button, #dr-mode > button { padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid #e5e0d6; font-size: 12px; font-weight: 700; color: #3b4d43; }
+        .dr-quick > button.hidden, #dr-mode > button.hidden, #dr-mode.hidden { display: none; }
+        #dr-mode { display: contents; }
+        .dr-list { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+        .dr-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #e5e0d6; font-size: 14px; font-weight: 700; color: #3b4d43; text-align: left; }
+        .dr-row.hidden, #dr-admin.hidden { display: none; }
+        #dr-admin { display: flex; flex-direction: column; gap: 8px; }
+        .dr-sec { font-size: 11px; font-weight: 700; color: #a39a8e; padding: 6px 2px 0; }
+        .dr-out { margin-top: auto; padding: 14px; text-align: center; font-size: 15px; font-weight: 700; color: #3b4d43; text-decoration: underline; }
+        html[data-lg-style="hand"].on-hand #drawer-panel { background: #fff9ec; border-right: 3px solid #3a3535; }
+        html[data-lg-style="hand"].on-hand .dr-head { background: #f3d27a; border-bottom: 3px solid #3a3535; }
+        html[data-lg-style="hand"].on-hand .dr-row, html[data-lg-style="hand"].on-hand .dr-quick > button, html[data-lg-style="hand"].on-hand #dr-mode > button { border: 2.5px solid #3a3535; box-shadow: 2px 3px 0 #3a3535; color: #3a3535; }
+        html[data-lg-style="hand"].on-hand #save-btn { background: #3a3535; border: 2.5px solid #3a3535; box-shadow: 2px 3px 0 #a9d4ee; }
+        html[data-lg-style="hand"].on-hand #save-btn.dirty { background: #f4a6a0; color: #3a3535; box-shadow: 2px 3px 0 #3a3535; }
         #fab-stack { position: fixed; right: 12px; bottom: calc(4.5rem + max(.5rem, env(safe-area-inset-bottom))); z-index: 50; display: flex; flex-direction: column; gap: 10px; opacity: .25; transition: opacity .25s, bottom .2s; }
         #fab-stack.awake { opacity: 1; }
         body.ftr #fab-stack { bottom: calc(8rem + max(.5rem, env(safe-area-inset-bottom))); }
@@ -470,7 +502,6 @@
         html[data-lg-style="hand"].on-hand [class*="text-[#3b4d43]"], html[data-lg-style="hand"].on-hand .cd-val, html[data-lg-style="hand"].on-hand .wx-stat b, html[data-lg-style="hand"].on-hand .wxh-cell b { color: #3a3535; }
         html[data-lg-style="hand"].on-hand .id-menu, html[data-lg-style="hand"].on-hand #login-menu { background: #fff; border: 2.5px solid #3a3535; border-radius: 16px; box-shadow: 2px 3px 0 #3a3535; }
         html[data-lg-style="hand"].on-hand .id-menu button, html[data-lg-style="hand"].on-hand #login-menu button { background: #fff; color: #3a3535; border: 2px solid #3a3535; border-radius: 10px; }
-        html[data-lg-style="hand"].on-hand #member-controls > div > button, html[data-lg-style="hand"].on-hand #edit-controls > div > button { border: 2.5px solid #3a3535; box-shadow: 2px 3px 0 #3a3535; }
         html[data-lg-style="hand"].on-hand .tl-map { background: #a9d4ee; color: #3a3535; border: 2px solid #3a3535; }
         html[data-lg-style="hand"].on-hand .fab { color: #3a3535; border: 2.5px solid #3a3535; box-shadow: 2px 3px 0 #3a3535; }
         html[data-lg-style="hand"].on-hand .meal-strip, html[data-lg-style="hand"].on-hand .meal-strip > div { border-color: #3a3535; }
@@ -510,6 +541,7 @@
         html[data-lg-style="hand"].on-hand .stay-detail { border-top: 2px dashed #3a3535; color: #3a3535; }
         html[data-lg-style="hand"].on-hand .mp-pin { border: 2.5px solid #3a3535; }
         html[data-lg-style="hand"].on-hand #nt-bell { background: #fff; color: #3a3535; border: 2.5px solid #3a3535; box-shadow: 2px 2px 0 #3a3535; }
+        html[data-lg-style="hand"].on-hand #dr-gear { background: #fff; color: #3a3535; border: 2.5px solid #3a3535; box-shadow: 2px 2px 0 #3a3535; }
         html[data-lg-style="hand"].on-hand #nt-bell b { background: #f5a8a0; color: #3a3535; border: 2px solid #3a3535; }
         html[data-lg-style="hand"].on-hand #page-food .card, html[data-lg-style="hand"].on-hand #page-stays .card { background: #fff; border: 2.5px solid #3a3535; border-radius: 22px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
         html[data-lg-style="hand"].on-hand [id^="food-day"] { background: #fdf0d5; border: 2px solid #3a3535; border-radius: 18px; }
@@ -577,6 +609,7 @@
     <div id="sticky-wrapper" class="sticky top-0 z-50">
         <div id="offline-bar" class="hidden bg-amber-500 text-white text-[11px] font-bold text-center py-1">⚡ 離線中・顯示最後同步資料</div>
         <header id="site-header" class="bg-[#3b4d43] text-white px-4 text-center shadow-md">
+            <button type="button" id="dr-gear" class="hidden" onclick="openDrawer()" aria-label="選單">⚙️</button>
             <button type="button" id="nt-bell" onclick="NOTI.openList()" aria-label="提醒">🔔<b id="nt-bell-n"></b></button>
             <span id="site-eyebrow" class="block text-[10px] tracking-widest uppercase opacity-70"></span>
             <h1 id="site-title" class="text-lg font-bold tracking-wide mt-1" data-key="title"></h1>
@@ -834,71 +867,47 @@
 
     <!-- 編輯控制列（管理員登入後顯示） -->
     <div id="identity-bar" class="fixed left-4 z-50 flex items-end gap-2" style="bottom:calc(4.5rem + max(.5rem, env(safe-area-inset-bottom)))">
-    <button type="button" id="id-tab" class="hidden" onclick="idOpen()" aria-label="身分選單"><span id="id-tab-admin" class="hidden">✏️</span><span id="id-tab-member" class="hidden">👤<b id="id-tab-name"></b></span></button>
     <button id="add-admin-btn" onclick="openPasswordModal()" class="hidden order-last">✏️ 成為管理員</button>
     <button id="add-member-btn" onclick="openMemberModal()" class="hidden order-last">👤 會員登入</button>
-    <div id="edit-controls" class="hidden">
-        <div>
-            <button onclick="toggleEditMenu()"
-                class="flex items-center gap-1.5 bg-white border border-gray-200 shadow-md rounded-full pl-1 pr-3 py-1">
-                <span
-                    class="w-6 h-6 rounded-full bg-[#3b4d43] text-white flex items-center justify-center text-[11px]">✏️</span>
-                <span id="admin-badge" class="text-[11px] font-bold text-gray-700">管理員</span>
-            </button>
-            <div id="edit-menu"
-                class="hidden id-menu absolute bottom-full left-0 mb-2 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5">
-                <button id="save-btn"
-                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">💾
-                    儲存</button>
-                <button id="migrate-btn" onclick="toggleEditMenu();migrateRoutes();"
-                    class="hidden bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🔄 轉換路線格式</button>
-                <button id="settings-item" onclick="toggleEditMenu();openSettingsModal();"
-                    class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">⚙️
-                    管理設定</button>
-                <button id="read-mode-btn" onclick="toggleEditMenu();setReadMode(true);"
-                    class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">👁️ 閱讀模式</button>
-                <button id="edit-mode-btn" onclick="toggleEditMenu();setReadMode(false);"
-                    class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">✏️ 編輯模式</button>
-                <button onclick="toggleEditMenu();toggleFullscreen();"
-                    class="fs-btn hidden bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left"></button>
-                <button onclick="toggleEditMenu();logoutAdmin();"
-                    class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🔒
-                    退出管理員</button>
-            </div>
-        </div>
     </div>
+    <!-- 浮動儲存鈕（管理員編輯模式） -->
+    <button type="button" id="save-btn" class="hidden">💾 儲存</button>
 
-    <!-- 會員控制列（一般成員登入後顯示） -->
-    <div id="member-controls" class="hidden">
-        <div>
-            <button onclick="toggleMemberMenu()"
-                class="flex items-center gap-1.5 bg-white border border-gray-200 shadow-md rounded-full pl-1 pr-3 py-1">
-                <span
-                    class="w-6 h-6 rounded-full bg-[#b08758] text-white flex items-center justify-center text-[11px]">👤</span>
-                <span id="member-badge" class="text-[11px] font-bold text-gray-700">會員</span>
-            </button>
-            <div id="member-menu"
-                class="hidden id-menu absolute bottom-full left-0 mb-2 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5">
-                <button onclick="toggleMemberMenu();openTripPicker();"
-                    class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🧳
-                    切換旅程</button>
-                <button onclick="toggleMemberMenu();openStylePicker();"
-                    class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🎨
-                    風格</button>
-                <button onclick="toggleMemberMenu();changeMemberName();"
-                    class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🪪
-                    修改名稱</button>
-                <button onclick="toggleMemberMenu();changeMemberPassword();"
-                    class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🔑
-                    修改密碼</button>
-                <button onclick="toggleMemberMenu();toggleFullscreen();"
-                    class="fs-btn hidden bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left"></button>
-                <button onclick="toggleMemberMenu();logoutMember();"
-                    class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold text-left">🔒
-                    登出</button>
+    <!-- 身分抽屜 -->
+    <div id="drawer" class="hidden">
+        <div id="drawer-mask" onclick="closeDrawer()"></div>
+        <aside id="drawer-panel">
+            <div class="dr-head">
+                <span class="dr-av">👤</span>
+                <div class="dr-who">
+                    <p id="dr-name"></p>
+                    <p id="dr-trip"></p>
+                    <span id="dr-role"></span>
+                </div>
+                <button type="button" class="dr-x" onclick="closeDrawer()" aria-label="關閉">✕</button>
             </div>
-        </div>
-    </div>
+            <div class="dr-quick">
+                <button type="button" onclick="closeDrawer();openStylePicker();">🎨 風格</button>
+                <button type="button" class="fs-btn hidden" onclick="closeDrawer();toggleFullscreen();"></button>
+                <span id="dr-mode" class="hidden">
+                    <button id="read-mode-btn" type="button" onclick="closeDrawer();setReadMode(true);">👁️ 閱讀模式</button>
+                    <button id="edit-mode-btn" type="button" class="hidden" onclick="closeDrawer();setReadMode(false);">✏️ 編輯模式</button>
+                </span>
+            </div>
+            <div class="dr-list">
+                <button type="button" class="dr-row" onclick="closeDrawer();openTripPicker();">🧳 切換旅程</button>
+                <button type="button" class="dr-row" onclick="closeDrawer();changeMemberName();">🪪 修改名稱</button>
+                <button type="button" class="dr-row" onclick="closeDrawer();changeMemberPassword();">🔑 修改密碼</button>
+                <button id="dr-become-admin" type="button" class="dr-row hidden" onclick="closeDrawer();openPasswordModal();">✏️ 成為管理員</button>
+                <div id="dr-admin" class="hidden">
+                    <p class="dr-sec">管理員</p>
+                    <button id="settings-item" type="button" class="dr-row" onclick="closeDrawer();openSettingsModal();">⚙️ 管理設定</button>
+                    <button id="migrate-btn" type="button" class="dr-row hidden" onclick="closeDrawer();migrateRoutes();">🔄 轉換路線格式</button>
+                    <button type="button" class="dr-row" onclick="closeDrawer();logoutAdmin();">🔓 退出管理員</button>
+                </div>
+            </div>
+            <button type="button" class="dr-out" onclick="closeDrawer();logoutMember();">登出</button>
+        </aside>
     </div>
     <!-- 右下氣泡：住宿／餐食總覽 -->
     <div id="fab-stack">
@@ -1613,7 +1622,7 @@
             renderStylePicker();
         };
         { let k = 'jp'; try { k = localStorage.getItem('lgStyle') || 'jp'; } catch (e) { } applyLgStyle(k); }
-        const MENU_IDS = ['login-menu', 'edit-menu', 'member-menu'];
+        const MENU_IDS = ['login-menu'];
         function closeMenus(except) {
             MENU_IDS.forEach(id => { if (id !== except) document.getElementById(id).classList.add('hidden'); });
         }
@@ -1622,10 +1631,8 @@
             document.getElementById(id).classList.toggle('hidden');
         }
         window.toggleLoginMenu = () => toggleMenu('login-menu');
-        window.toggleEditMenu = () => toggleMenu('edit-menu');
-        window.toggleMemberMenu = () => toggleMenu('member-menu');
         document.addEventListener('click', (e) => {
-            if (e.target.closest('[onclick*="toggleLoginMenu()"],[onclick*="toggleEditMenu()"],[onclick*="toggleMemberMenu()"]')) return;
+            if (e.target.closest('[onclick*="toggleLoginMenu()"]')) return;
             closeMenus();
         });
         window.addEventListener('scroll', () => closeMenus(), { passive: true });
@@ -1883,7 +1890,7 @@
             unlockScroll();
         };
         window.goTrip = function (id) {
-            if (!/^[a-z0-9][a-z0-9-]{2,19}$/.test(id)) return;
+            if (!/^[a-z0-9][a-z0-9-]{2,19}$/.test(id) || !leaveOk('切換旅程')) return;
             location.href = location.pathname + '?trip=' + id;
         };
         auth.onAuthStateChanged((user) => {
@@ -2125,12 +2132,12 @@
                 .catch(() => document.getElementById('password-error').classList.remove('hidden'));
         }
         function logoutAdmin() {
-            if (!memberUser || !confirm('確定退出管理員？之後要再輸入管理員密碼才能回來。')) return;
+            if (!memberUser || !leaveOk('退出管理員') || !confirm('確定退出管理員？之後要再輸入管理員密碼才能回來。')) return;
             readMode = false;
             try { localStorage.removeItem('readMode'); } catch (e) { }
             db.ref('admins/' + memberUser.uid).remove().catch(() => alert('退出失敗，請稍後再試。'));
         }
-        async function logoutMember() { await presenceOff('member'); await auth.signOut(); location.reload(); }
+        async function logoutMember() { if (!leaveOk('登出')) return; await presenceOff('member'); await auth.signOut(); location.reload(); }
 
         function updateEditorUI() {
             document.getElementById('login-entry-btn').classList.toggle('hidden', adminUser && isMember);
@@ -2140,22 +2147,18 @@
             document.getElementById('draw-card').classList.toggle('hidden', !(adminUser || isMember));
             document.getElementById('more-sync').classList.toggle('hidden', !(adminUser || isMember));
             document.getElementById('login-menu').classList.add('hidden');
-            document.getElementById('edit-menu').classList.add('hidden');
-            document.getElementById('member-menu').classList.add('hidden'); document.getElementById('edit-controls').classList.toggle('hidden', !adminUser);
-            document.getElementById('admin-badge').textContent = readMode ? '管理員・閱讀中' : '管理員';
-            document.getElementById('save-btn').classList.toggle('hidden', readMode);
             document.getElementById('settings-item').classList.toggle('hidden', readMode);
             document.getElementById('read-mode-btn').classList.toggle('hidden', readMode);
             document.getElementById('edit-mode-btn').classList.toggle('hidden', !readMode);
-            document.getElementById('member-controls').classList.toggle('hidden', !isMember);
-            const badge = document.getElementById('member-badge');
-            if (badge) badge.textContent = currentUserName;
-            document.getElementById('id-tab').classList.toggle('hidden', !(adminUser || isMember));
-            document.getElementById('id-tab-admin').classList.toggle('hidden', !adminUser);
-            document.getElementById('id-tab-member').classList.toggle('hidden', !isMember);
-            const nm = Array.from(isMember ? currentUserName : '');
-            document.getElementById('id-tab-name').textContent = nm.length > 5 ? nm.slice(0, 5).join('') + '…' : nm.join('');
-            if (!adminUser && !isMember) idCollapse();
+            document.getElementById('dr-mode').classList.toggle('hidden', !adminUser);
+            document.getElementById('dr-admin').classList.toggle('hidden', !adminUser);
+            document.getElementById('dr-become-admin').classList.toggle('hidden', !!adminUser || !isMember);
+            document.getElementById('dr-name').textContent = currentUserName;
+            document.getElementById('dr-trip').textContent = TRIP.pageTitle || '';
+            document.getElementById('dr-role').textContent = adminUser ? (readMode ? '管理員・閱讀中' : '管理員・編輯中') : '成員';
+            syncSaveBtn();
+            document.getElementById('dr-gear').classList.toggle('hidden', !(adminUser || isMember));
+            if (!adminUser && !isMember) { idCollapse(); closeDrawer(); }
             const bh = document.getElementById('blank-hint');
             if (bh) bh.classList.toggle('hidden', !(TRIP.blank && adminUser));
             bindMyTodos();
@@ -2211,6 +2214,33 @@
             if (base !== undefined) el.innerText = base;
         });
     }
+    function leaveOk(act) {
+        if (!(isEditor && hasUnsavedEdits())) return true;
+        if (!confirm(`有尚未儲存的修改，${act}會捨棄這些修改。確定要繼續嗎？`)) return false;
+        revertEdits();
+        return true;
+    }
+    window.syncSaveBtn = function () {
+        const b = document.getElementById('save-btn');
+        if (!b) return;
+        const dirty = !!isEditor && hasUnsavedEdits();
+        b.classList.toggle('hidden', !(isEditor && (dirty || currentTab === 'itinerary')));
+        b.classList.toggle('dirty', dirty);
+        b.textContent = dirty ? '💾 儲存（有未儲存的修改）' : '💾 儲存';
+    };
+    let dirtyTimer = 0;
+    document.addEventListener('input', (e) => {
+        if (!e.target.closest || !e.target.closest('[data-key][contenteditable="true"]')) return;
+        clearTimeout(dirtyTimer);
+        dirtyTimer = setTimeout(syncSaveBtn, 200);
+    });
+    window.addEventListener('beforeunload', (e) => {
+        if (isEditor && hasUnsavedEdits()) { e.preventDefault(); e.returnValue = ''; }
+    });
+    window.openDrawer = () => {
+        document.getElementById('drawer').classList.remove('hidden');
+    };
+    window.closeDrawer = () => document.getElementById('drawer').classList.add('hidden');
     function setReadMode(on) {
         if (on && isEditor && hasUnsavedEdits()) {
             if (!confirm('有尚未儲存的修改，切換到閱讀模式會捨棄這些修改。確定要切換嗎？')) return;
@@ -2421,11 +2451,14 @@
 
         function applyTripContent(data) {
             if (data) {
+                const dirty = new Set([...document.querySelectorAll('[data-key][contenteditable="true"]')]
+                    .filter(el => el.innerText.trim() !== String(baseText(el.getAttribute('data-key')) ?? '').trim()));
                 lastTripData = data;
                 document.querySelectorAll('[data-key]').forEach(el => {
                     const key = el.getAttribute('data-key');
-                    if (data[key] !== undefined && !MEAL_KEY.test(key)) el.innerText = data[key];
+                    if (data[key] !== undefined && !MEAL_KEY.test(key) && !dirty.has(el)) el.innerText = data[key];
                 });
+                syncSaveBtn();
                 renderAllMealMirrors();
                 if (lastRoutes) renderAllRouteLists();
             }
@@ -2449,7 +2482,7 @@
                 newData._lastUpdated = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
 
                 tripRef.update(newData)
-                    .then(() => alert(`✨ 儲存成功！雲端已更新：${newData._lastUpdated}`))
+                    .then(() => { syncSaveBtn(); alert(`✨ 儲存成功！雲端已更新：${newData._lastUpdated}`); })
                     .catch((error) => alert('儲存失敗：' + error.message));
             });
         }
@@ -2480,6 +2513,7 @@
             const strip = document.getElementById('date-strip');
             if (strip) strip.classList.toggle('hidden', !DATE_STRIP_TABS.includes(pageName));
             updateMoreFooterVisibility();
+            syncSaveBtn();
             syncOverlay();
             if (pageName === 'ledger') { openLedger(); try { remView(); } catch (e) { } }
             if (window.HL) HL.onTab(pageName);
@@ -4077,7 +4111,7 @@
             try { localStorage.setItem('hintsDone', JSON.stringify(hintsDone)); } catch (e) { }
             refreshHints();
         };
-        const TOUR_V = '15';
+        const TOUR_V = '17';
         window.tourOpen = function () {
             document.getElementById('tour-prompt').classList.add('hidden');
             (window.TOUR ? Promise.resolve() : loadScript('tutorial.js?v=' + TOUR_V)).then(() => TOUR.start({ canAdmin: !!adminUser, isRead: readMode, setRead: setReadMode })).catch(() => { });

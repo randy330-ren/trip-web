@@ -4,12 +4,11 @@
     const find = (s) => (typeof s === 'function' ? s() : s ? vis(s) : null);
     const stayCard = () => [...document.querySelectorAll('#page-itinerary .tl-card')].find(c => c.getClientRects().length && /住宿/.test((c.querySelector('.tl-tag') || {}).textContent || '')) || null;
     const parentOf = (id) => () => { const b = document.getElementById(id); return b && b.getClientRects().length ? b.parentElement : null; };
-    const idBar = () => vis('#identity-bar #edit-controls') || vis('#identity-bar #member-controls') || vis('#id-tab');
+    const idBar = () => vis('#dr-gear');
     const L_ADD = ['#lg-tabs [data-v="add"]'], L_LIST = ['#lg-tabs [data-v="list"]', '#lg-subs [data-v="list"]'], L_SETTLE = ['#lg-tabs [data-v="list"]', '#lg-subs [data-v="settle"]'], L_FX = ['#lg-tabs [data-v="fx"]'];
 
     // 自動展開：on 在進入該小項時執行，off 在離開時還原（只還原自己展開的）
     const rosterEx = { on() { const l = document.getElementById('roster-list'); if (l && l.classList.contains('hidden') && window.toggleRoster) { toggleRoster(); return () => { if (!l.classList.contains('hidden')) toggleRoster(); }; } } };
-    const idEx = { on() { const b = document.getElementById('identity-bar'); if (b && !b.classList.contains('open')) { b.classList.add('open'); return () => b.classList.remove('open'); } }, keep() { const b = document.getElementById('identity-bar'); if (b) b.classList.add('open', 'awake'); } };
     const toolsEx = { on() { const t = document.getElementById('mp-tools'); if (t && !t.classList.contains('open')) { t.classList.add('open'); return () => t.classList.remove('open'); } }, keep() { const t = document.getElementById('mp-tools'); if (t) t.classList.add('open'); } };
 
     const SEC = [
@@ -18,8 +17,8 @@
             cats: [{
                 n: '歡迎', it: [
                     { q: '🧭 五大功能', a: '下方導覽列有行程、地圖、記帳、更多、花絮。點視窗最上方的分頁列，可直接跳到該功能的說明。餐食與住宿總覽收在「行程」裡。', sel: '#main-nav' },
-                    { q: '👤 登入與權限', a: '會員可使用記帳、花絮、清單與留言。登入後左下角會顯示你的身分標籤（會員是 👤 加名字，管理員是 ✏️），點開可以修改名稱、修改密碼或登出。', sel: idBar, ex: idEx },
-                    { q: '✏️ 管理員編輯模式', ad: 1, a: '管理員登入後，左下角 ✏️ 選單有「儲存」「管理設定」「閱讀模式／編輯模式」與「登出」。編輯模式下，行程、地圖、餐食、住宿、提醒都能新增與修改；切到閱讀模式可避免誤改。', sel: idBar, ex: idEx },
+                    { q: '👤 登入與權限', a: '會員可使用記帳、花絮、清單與留言。登入後標題列左上角會出現 ⚙️ 齒輪按鈕，點開會從左邊滑出選單，可以切換旅程、切換風格、修改名稱、修改密碼或登出。', sel: idBar },
+                    { q: '✏️ 管理員編輯模式', ad: 1, a: '管理員登入後，點左上角 ⚙️ 開啟選單，有「管理設定」「閱讀模式／編輯模式」與「退出管理員」。編輯模式下，行程、地圖、餐食、住宿、提醒都能新增與修改；行程頁的文字改完要按畫面下方的「💾 儲存」才會寫入雲端，有未儲存的修改時按鈕會變橘色，切換旅程、登出或退出時也會先提醒。切到閱讀模式可避免誤改。', sel: idBar },
                     { q: '🧪 試試看', a: '標示「🧪 試試看」的區塊是範例操作，用的是範例資料，不會儲存，也不會改到任何真實資料。畫面上有框起來的按鈕與手指，代表真實畫面的位置，教學中不會真的按下去。' },
                     { q: '📖 重看教學', a: '隨時到「更多」頁最下方，點「📖 新手教學」即可重看。', tab: 'more', sel: '#tour-card' }
                 ]
