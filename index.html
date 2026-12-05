@@ -1320,9 +1320,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 
     <script>
+        const SITE_URL = 'https://trip-gether.web.app';
         const firebaseConfig = {
             apiKey: "AIzaSyA-CNXTUTb5GKHQnrNJHPOwWUlzzVLOKgc",
-            authDomain: "jp-tottori.web.app",
+            authDomain: "trip-gether.web.app",
             projectId: "jp-tottori",
             storageBucket: "jp-tottori.firebasestorage.app",
             messagingSenderId: "751992600223",
@@ -1835,7 +1836,7 @@
                 const invite = accRand(), adminPw = accRand();
                 await R.update({ [`trips/${id}/members/${u.uid}`]: { name: u.displayName }, [`trips/${id}/secret/invite`]: invite, [`trips/${id}/secret/adminPw`]: adminPw, [`trips/${id}/meta`]: r.meta });
                 await R.child(`user_trips/${u.uid}/${id}`).set({ name: r.meta.pageTitle, ts: TS() });
-                const link = location.origin + location.pathname + '?trip=' + id;
+                const link = SITE_URL + '/?trip=' + id;
                 const row = (label, v) => `<div><div class="font-bold mb-1">${label}</div><div class="flex items-center gap-1.5"><code class="flex-1 min-w-0 break-all bg-gray-100 rounded px-2 py-1.5">${escapeHtml(v)}</code><button type="button" onclick="drCopy('${v}', this)" class="shrink-0 bg-gray-100 rounded-lg px-2.5 py-1.5 font-bold">📋</button></div></div>`;
                 gid('cr-done-body').innerHTML = row('分享連結', link) + row('邀請碼', invite) + row('管理員密碼', adminPw);
                 gid('cr-go').onclick = () => goTrip(id);
