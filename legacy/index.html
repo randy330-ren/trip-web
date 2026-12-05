@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>途gether</title>
+<style>body{font-family:sans-serif;background:#fdf6e3;color:#3b4d43;text-align:center;padding:3rem 1rem}</style></head>
+<body><p>網站已搬到新網址，正在前往…</p><p><a id="a" href="https://trip-gether.web.app/">按此前往</a></p>
+<script>
+var N='https://trip-gether.web.app', t=N+location.pathname+location.search+location.hash;
+document.getElementById('a').href=t;
+(navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):Promise.resolve())
+.then(function(){return window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0})
+.catch(function(){}).then(function(){location.replace(t)});
+</script></body></html>

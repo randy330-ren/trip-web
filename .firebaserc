@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "jp-tottori"
+  },
+  "targets": {
+    "jp-tottori": {
+      "hosting": {
+        "main": [
+          "trip-gether"
+        ],
+        "legacy": [
+          "jp-tottori"
+        ]
+      }
+    }
   }
 }
