@@ -129,14 +129,15 @@
 - ✅ Google 登入（PR #63，已合併）：採 A 方案——舊帳號（名稱＋密碼）登入後可綁定 Google（uid 不變，資料保留），之後可直接用 Google 登入。登入視窗兩個頁籤各有「用 Google 登入」；舊帳號登入後 1.5 秒詢問是否綁定（可選「之後再說」「不再提醒」，記在本機 `gLinkAsk`）；未綁定就直接用 Google 登入的新 Google 帳號會先問是否其實有舊帳號，選有就刪除剛建立的空帳號並取消，選新朋友則可自取名稱（預設 Google 名字）再輸入邀請碼加入。綁了 Google 的帳號改名只改顯示名稱（不改登入名稱、不需密碼）；沒有密碼的 Google 帳號不顯示「修改密碼」。`authDomain` 原為 `jp-tottori.web.app`，已於換網址時改為 `trip-gether.web.app`（Google Cloud OAuth 已加入對應來源與跳轉網址），主畫面 App 用跳轉登入、一般瀏覽器用彈出視窗。**預覽網址無法使用 Google 登入（不在授權網域），只能在正式站測**。不需改資料庫規則。
   - 已知限制：名稱＋密碼的帳號用假信箱（`名稱@member.local`），無法寄信重設密碼；忘記密碼只能靠已綁定的 Google 登入。管理員也無法替別人重設密碼（免費方案沒有 Admin SDK）。
 
-- 🟡 換網址（本 PR）：正式站改為 `https://trip-gether.web.app`（Hosting 站台 `trip-gether`，同一個 Firebase 專案）。`firebase.json` 改為多站台（`main`＝完整網站、`legacy`＝舊站 `jp-tottori`，只放 `legacy/` 的轉址頁與自我註銷的 `sw.js`）；`.firebaserc` 設定 targets。程式內正式站網址為 `index.html` 的 `SITE_URL`，旅程分享連結一律用它。朋友需用新網址重新登入並重加主畫面圖示。之後才做登入體驗（邀請連結帶碼＋QR）。
+- ✅ 換網址（PR #65，已合併）：正式站改為 `https://trip-gether.web.app`（Hosting 站台 `trip-gether`，同一個 Firebase 專案）。`firebase.json` 改為多站台（`main`＝完整網站、`legacy`＝舊站 `jp-tottori`，只放 `legacy/` 的轉址頁與自我註銷的 `sw.js`）；`.firebaserc` 設定 targets。程式內正式站網址為 `index.html` 的 `SITE_URL`，旅程分享連結一律用它。朋友需用新網址重新登入並重加主畫面圖示。
+
+- 🟡 登入體驗（本 PR）：邀請連結 `SITE_URL/?trip=代碼#invite=邀請碼`，開啟後邀請碼存進 `sessionStorage.invite_{旅程}` 並從網址列清除，自動帶入登入視窗與加入畫面，成員確認／加入成功後清除。管理員視窗與建立完成畫面並列「分享連結」與「含邀請碼連結＋QR」（`inviteBlock`／`toggleQr`，套件 `qrcode.js` 為 qrcode-generator 壓縮版，開啟 QR 時才載入）。密碼錯誤提示加上 Google 登入說明。不需改規則。
 
 **待清理**
 - 備份檔 `jp-tottori-default-rtdb-export.json` 請另存雲端硬碟或電腦，勿只留手機。
 - 請朋友刪除舊的主畫面圖示後重新加入，才會看到「途gether」名稱與新圖示。
 
 **候選待辦（尚未開始，使用者決定順序；主頁改版已決定先不做）**
-1. 登入畫面密碼錯誤時加「忘記密碼？可以用 Google 登入」提示；邀請連結自動帶邀請碼＋QR code（邀請碼會出現在連結與瀏覽器紀錄，需在畫面說明；管理員重新產生邀請碼即讓舊連結失效）。
 2. 記帳快捷鍵（其他分頁的「＋記一筆」，需先排好右側「宿、餐」浮動按鈕與底部儲存鈕的位置）。
 3. 記住風格與旅程（帳號層級）：風格存新節點（只有本人可讀寫，需貼規則到後台），旅程用 `user_trips` 的時間取最新；優先順序為網址 > 本機記錄 > 帳號記錄。目前風格（`lgStyle`）與上次旅程（`lastTrip`）只存在本機 `localStorage`。
 4. 範例旅程（未登入試玩）：登入畫面加「先看看範例旅程」，用前端的記憶體假資料庫取代 `db`／`adminDb`／`createDb` 等入口，操作不儲存、不連 Firebase、不開放上傳照片；用虛構旅程資料，不用鳥取。第一階段做行程、餐食、地圖、清單與提醒，記帳放第二階段。
