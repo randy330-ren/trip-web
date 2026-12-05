@@ -1135,7 +1135,7 @@
             </div>
             <div id="gate-join" class="hidden">
                 <input id="gate-invite" type="text" placeholder="邀請碼" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2">
-                <p id="gate-error" class="hidden text-xs text-red-500 mb-2">邀請碼錯誤。</p>
+                <p id="gate-error" class="hidden text-xs text-red-500 mb-2">邀請碼錯誤，或邀請連結已失效，請向管理員索取新連結。</p>
                 <button onclick="gateJoin()" class="w-full bg-[#3b4d43] text-white rounded-lg py-2.5 text-sm font-bold mb-2">加入旅程</button>
             </div>
             <div id="gate-other" class="hidden space-y-2 mt-2">
@@ -1172,7 +1172,7 @@
             <div id="create-done" class="hidden space-y-2 text-xs text-gray-700">
                 <p class="font-bold text-emerald-700">✅ 旅程已建立，你是這趟的管理員。</p>
                 <div id="cr-done-body" class="space-y-2"></div>
-                <p class="text-[11px] text-gray-400">請把「分享連結」和「邀請碼」傳給旅伴；管理員密碼之後也能在「管理設定 → 邀請碼與管理員」查看。</p>
+                <p class="text-[11px] text-gray-400">請把「含邀請碼的連結」傳給旅伴（或給「分享連結」＋邀請碼）；管理員密碼之後也能在「管理設定 → 邀請碼與管理員」查看。</p>
                 <button id="cr-go" class="w-full bg-[#3b4d43] text-white rounded-lg py-2 text-xs font-bold">前往旅程</button>
             </div>
         </div>
@@ -1394,11 +1394,28 @@
             unlockScroll();
         };
         const accRand = (n = 16) => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'; return Array.from(crypto.getRandomValues(new Uint32Array(n)), x => a[x % a.length]).join(''); };
+        const inviteUrls = (tripId, code) => { const u = SITE_URL + '/?trip=' + tripId; return { plain: u, full: u + '#invite=' + encodeURIComponent(code) }; };
+        function inviteBlock(tripId, code) {
+            if (!code) return '';
+            const { plain, full } = inviteUrls(tripId, code);
+            const btn = 'class="bg-gray-100 rounded-lg px-2.5 py-1.5 font-bold"';
+            const line = (label, hint, v, qr) => `<div data-qrbox><div class="font-bold mb-1">${label}</div><p class="text-[11px] text-gray-400 mb-1">${hint}</p><code class="block break-all bg-gray-100 rounded px-2 py-1.5">${escapeHtml(v)}</code><div class="flex gap-1.5 mt-1.5"><button type="button" ${btn} onclick="drCopy('${v}', this)">📋 複製</button>${qr ? `<button type="button" ${btn} onclick="toggleQr(this, '${v}')">📱 QR code</button>` : ''}</div><div class="qr-out mt-2"></div></div>`;
+            return line('分享連結（需另外給邀請碼）', '對方開啟後要自己輸入邀請碼。', plain, false) + line('含邀請碼的連結', '⚠️ 拿到這個連結的人就等於拿到邀請碼，開啟後會自動帶入。重新產生邀請碼後，舊連結就會失效。', full, true);
+        }
+        window.toggleQr = async function (btn, url) {
+            const out = btn.closest('[data-qrbox]').querySelector('.qr-out');
+            if (out.innerHTML) { out.innerHTML = ''; return; }
+            try {
+                if (!window.qrcode) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+                const q = qrcode(0, 'M'); q.addData(url); q.make();
+                out.innerHTML = `<div class="bg-white p-2 rounded-lg border border-gray-200 mx-auto" style="width:176px">${q.createSvgTag({ scalable: true, margin: 1 })}</div>`;
+            } catch (e) { notify('QR code 載入失敗，請檢查網路後再試。'); }
+        };
         const ACC = { invite: '', pw: '', admins: {} };
         function renderAccess() {
             const row = (label, v, k, extra) => `<div><div class="font-bold mb-1">${label}</div><div class="flex items-center gap-1.5"><code class="flex-1 min-w-0 break-all bg-gray-100 rounded px-2 py-1.5">${escapeHtml(v || '（尚未設定）')}</code></div><div class="flex gap-1.5 mt-1.5"><button data-ac="copy" data-k="${k}" class="bg-gray-100 rounded-lg px-2.5 py-1.5 font-bold">📋 複製</button>${extra}<button data-ac="gen" data-k="${k}" class="bg-gray-100 rounded-lg px-2.5 py-1.5 font-bold">🎲 重新產生</button></div></div>`;
             const ads = Object.keys(ACC.admins).map(u => `<div class="flex items-center justify-between py-1 border-t border-gray-100"><span>${escapeHtml((membersData[u] && membersData[u].name) || u.slice(0, 8))}${u === currentUserUid ? '（你）' : ''}</span>${u === currentUserUid ? '' : `<button data-ac="rm" data-k="${u}" class="text-red-500 font-bold">移除</button>`}</div>`).join('');
-            document.getElementById('access-body').innerHTML = row('邀請碼（新成員註冊用）', ACC.invite, 'invite', '') +
+            document.getElementById('access-body').innerHTML = row('邀請碼（新成員註冊用）', ACC.invite, 'invite', '') + inviteBlock(TRIP_ID, ACC.invite) +
                 row('管理員密碼（成員輸入後成為管理員）', ACC.pw, 'adminPw', '<button data-ac="set" data-k="adminPw" class="bg-gray-100 rounded-lg px-2.5 py-1.5 font-bold">✏️ 自訂</button>') +
                 `<div><div class="font-bold mb-1">目前管理員</div>${ads || '<p class="text-gray-400">沒有資料</p>'}</div><p class="text-[11px] text-gray-400">重新產生邀請碼不會影響既有成員；更改管理員密碼不會讓現有管理員失效，需要時請按「移除」。</p>`;
         }
@@ -1762,16 +1779,28 @@
                 refreshIdentity();
             }, () => { });
         }
+        const INV_KEY = 'invite_' + TRIP_ID;
+        const getInvite = () => { try { return sessionStorage.getItem(INV_KEY) || ''; } catch (e) { return ''; } };
+        const clearInvite = () => { try { sessionStorage.removeItem(INV_KEY); } catch (e) { } };
+        (() => {
+            const m = /[#&]invite=([^&]+)/.exec(location.hash);
+            if (!m) return;
+            try { sessionStorage.setItem(INV_KEY, decodeURIComponent(m[1]).slice(0, 64)); } catch (e) { }
+            history.replaceState(null, '', location.pathname + location.search);
+        })();
+        const fillInvite = () => { const c = getInvite(); ['member-invite-input', 'gate-invite'].forEach((id) => { const el = document.getElementById(id); if (el && c && !el.value) el.value = c; }); };
         const GATE_MSG = { login: '本旅程僅限成員查看，請登入，或用邀請碼註冊。', join: '此帳號尚未加入這趟旅程，請輸入邀請碼。', loading: '正在載入旅程資料…', nometa: '這趟旅程的行程資料尚未建立，請聯絡旅程管理員。' };
         function showGate(mode, why) {
             document.getElementById('login-gate').classList.toggle('hidden', !mode);
             document.getElementById('gate-join').classList.toggle('hidden', mode !== 'join');
             document.getElementById('gate-login').classList.toggle('hidden', mode !== 'login');
             document.getElementById('gate-other').classList.toggle('hidden', !mode || mode === 'login');
-            document.getElementById('gate-msg').textContent = (GATE_MSG[mode] || '') + (why ? `（${why}）` : '');
+            document.getElementById('gate-msg').textContent = (GATE_MSG[mode] || '') + (why ? `（${why}）` : '') + (getInvite() && (mode === 'login' || mode === 'join') ? ' 已自動帶入邀請碼。' : '');
+            fillInvite();
         }
         // 確認是成員後：登記到「我的旅程」；非內建旅程再同步旅程資料（變了就存下來並重新整理一次）
         function onMemberConfirmed(user) {
+            clearInvite();
             offerGoogleLink(user);
             if (!TRIP.placeholder) db.ref('user_trips/' + user.uid + '/' + TRIP_ID).set({ name: TRIP.pageTitle, ts: TS() }).catch(() => { });
             if (BUNDLED) return;
@@ -1836,9 +1865,8 @@
                 const invite = accRand(), adminPw = accRand();
                 await R.update({ [`trips/${id}/members/${u.uid}`]: { name: u.displayName }, [`trips/${id}/secret/invite`]: invite, [`trips/${id}/secret/adminPw`]: adminPw, [`trips/${id}/meta`]: r.meta });
                 await R.child(`user_trips/${u.uid}/${id}`).set({ name: r.meta.pageTitle, ts: TS() });
-                const link = SITE_URL + '/?trip=' + id;
                 const row = (label, v) => `<div><div class="font-bold mb-1">${label}</div><div class="flex items-center gap-1.5"><code class="flex-1 min-w-0 break-all bg-gray-100 rounded px-2 py-1.5">${escapeHtml(v)}</code><button type="button" onclick="drCopy('${v}', this)" class="shrink-0 bg-gray-100 rounded-lg px-2.5 py-1.5 font-bold">📋</button></div></div>`;
-                gid('cr-done-body').innerHTML = row('分享連結', link) + row('邀請碼', invite) + row('管理員密碼', adminPw);
+                gid('cr-done-body').innerHTML = row('邀請碼', invite) + inviteBlock(id, invite) + row('管理員密碼', adminPw);
                 gid('cr-go').onclick = () => goTrip(id);
                 gid('create-form').classList.add('hidden'); gid('create-done').classList.remove('hidden');
             } catch (e) { err('建立失敗：' + (e.message || e.code) + '（可用同一個代碼再試一次）'); }
@@ -1919,7 +1947,7 @@
             if (!u || !code) return;
             db.ref('joins/' + u.uid).set(code)
                 .then(() => db.ref('members/' + u.uid).set({ name: u.displayName }))
-                .then(() => location.reload())
+                .then(() => { clearInvite(); location.reload(); })
                 .catch(() => errEl.classList.remove('hidden'));
         };
 
@@ -1928,6 +1956,7 @@
         window.openMemberModal = function () {
             memberMode = 'login';
             switchMemberMode('login');
+            fillInvite();
             lockScroll();
             document.getElementById('member-modal').classList.remove('hidden');
         };
@@ -2016,17 +2045,17 @@
                     .then((c) => { cred = c; return c.user.updateProfile({ displayName: name }); })
                     .then(() => db.ref('joins/' + cred.user.uid).set(code).catch(() => { throw { code: 'x/bad-invite' }; }))
                     .then(() => db.ref('members/' + cred.user.uid).set({ name }))
-                    .then(() => location.reload())
+                    .then(() => { clearInvite(); location.reload(); })
                     .catch((e) => {
                         if (cred) cred.user.delete().catch(() => { });
-                        errEl.textContent = e.code === 'auth/email-already-in-use' ? '這個名稱已經被註冊了。' : e.code === 'x/bad-invite' ? '邀請碼錯誤。' : '註冊失敗：' + (e.message || e.code);
+                        errEl.textContent = e.code === 'auth/email-already-in-use' ? '這個名稱已經被註冊了。' : e.code === 'x/bad-invite' ? '邀請碼錯誤，或邀請連結已失效，請向管理員索取新連結。' : '註冊失敗：' + (e.message || e.code);
                         errEl.classList.remove('hidden');
                     });
             } else {
                 auth.signInWithEmailAndPassword(email, pw)
                     .then(() => location.reload())
                     .catch((e) => {
-                        errEl.textContent = (e.code === 'auth/user-not-found') ? '登入失敗，請註冊一個帳號。' : '登入失敗，請確認名稱與密碼。';
+                        errEl.textContent = e.code === 'auth/network-request-failed' ? '網路異常，請稍後再試。' : e.code === 'auth/too-many-requests' ? '嘗試次數過多，請稍後再試，或改用「用 Google 登入」。' : '登入失敗，請確認名稱與密碼（還沒有帳號請按「註冊」）。忘記密碼的話，如果之前綁定過 Google，可以直接用「用 Google 登入」。';
                         errEl.classList.remove('hidden');
                     });
             }
