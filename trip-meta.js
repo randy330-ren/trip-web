@@ -92,7 +92,8 @@
     const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
     const has = (id) => Object.prototype.hasOwnProperty.call(TRIPS, id);
     const fromUrl = (location.search.match(/[?&]trip=([^&#]*)/) || [])[1];
-    const id = [fromUrl, ls('lastTrip'), 'tottori'].find((x) => x && ID_RE.test(x));
+    const demo = !!g.DEMO_ON;
+    const id = demo ? 'demo' : [fromUrl, ls('lastTrip'), 'tottori'].find((x) => x && ID_RE.test(x));
 
     // 從資料庫讀回來的資料可能缺空陣列（資料庫不存空陣列），補齊後才使用
     const normalize = (m, id) => {
@@ -194,12 +195,12 @@
     }
     const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((a, y) => { a[y] = x[y]; return a; }, {}) : x));
 
-    let T = has(id) ? TRIPS[id] : null;
+    let T = demo ? normalize(validate(g.DEMO.trip, id).meta, id) : has(id) ? TRIPS[id] : null;
     if (!T) { try { T = normalize(JSON.parse(ls('meta_' + id)), id); } catch (e) { T = null; } }
-    if (T) lsSet('lastTrip', id); else T = placeholder(id);
+    if (T) { if (!demo) lsSet('lastTrip', id); } else T = placeholder(id);
 
     // 非鳥取的旅程：用旅程名稱產生安裝用的 manifest（已安裝的名稱不會變）
-    if (id !== 'tottori' && !T.placeholder) {
+    if (id !== 'tottori' && !T.placeholder && !demo) {
         try {
             const o = location.origin, el = document.querySelector('link[rel="manifest"]');
             const m = { name: '途gether', short_name: '途gether', start_url: o + '/?trip=' + id, scope: o + '/', display: 'standalone', background_color: '#fdf6e3', theme_color: '#3b4d43',
