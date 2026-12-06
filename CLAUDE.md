@@ -17,6 +17,7 @@
    - **【替換為】**：提供修改後的正確程式碼。
    - 如果有提供整段程式碼，直接打包成一個檔案供我下載，不用把整串程式碼貼在對話。
    - 提供程式碼之後，如果需要部屬到網路，要給我部屬 firebase 的指令。**例外：資料庫規則（`database.rules.json`）一律由我到 Firebase 後台「Realtime Database → 規則」直接貼上並按「發布」，不需要提供 `firebase deploy --only database`，也不用每次提醒。** 規則有改動時，只要告訴我「規則檔有更新，請貼到後台發布」即可。
+   - **規則一鍵複製（固定做法）**：規則有改動時，把最新 `database.rules.json` 全文做成「一鍵複製」頁面（artifact，頁面頂端有大按鈕、下方是唯讀文字框），**更新同一個 artifact（slug `8465ae0e-a3da-4651-8997-2dbe2894b54f`，用 edit_version／publish_files 重新發布）**，並把連結給我，讓我手機點一下就能複製貼到後台。連結：https://claude.ai/artifact/HMEw4XXqBdxSuCG9tsEWjp
 
 4. **極簡 Token 輸出原則**：
    - 說明的文字請保持精簡、一針見血，不說廢話。
