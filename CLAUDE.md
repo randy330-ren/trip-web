@@ -131,7 +131,9 @@
 
 - ✅ 換網址（PR #65，已合併）：正式站改為 `https://trip-gether.web.app`（Hosting 站台 `trip-gether`，同一個 Firebase 專案）。`firebase.json` 改為多站台（`main`＝完整網站、`legacy`＝舊站 `jp-tottori`，只放 `legacy/` 的轉址頁與自我註銷的 `sw.js`）；`.firebaserc` 設定 targets。程式內正式站網址為 `index.html` 的 `SITE_URL`，旅程分享連結一律用它。朋友需用新網址重新登入並重加主畫面圖示。
 
-- 🟡 登入體驗（本 PR）：邀請連結 `SITE_URL/?trip=代碼#invite=邀請碼`，開啟後邀請碼存進 `sessionStorage.invite_{旅程}` 並從網址列清除，自動帶入登入視窗與加入畫面，成員確認／加入成功後清除。管理員視窗與建立完成畫面並列「分享連結」與「含邀請碼連結＋QR」（`inviteBlock`／`toggleQr`，套件 `qrcode.js` 為 qrcode-generator 壓縮版，開啟 QR 時才載入）。密碼錯誤提示加上 Google 登入說明。不需改規則。
+- ✅ 登入體驗（PR #66，已合併）：邀請連結 `SITE_URL/?trip=代碼#invite=邀請碼`，開啟後邀請碼存進 `sessionStorage.invite_{旅程}` 並從網址列清除，自動帶入登入視窗與加入畫面，成員確認／加入成功後清除。管理員視窗與建立完成畫面並列「分享連結」與「含邀請碼連結＋QR」（`inviteBlock`／`toggleQr`，套件 `qrcode.js` 為 qrcode-generator 壓縮版，開啟 QR 時才載入）。密碼錯誤提示加上 Google 登入說明。不需改規則。
+
+- 🟡 範例旅程第一階段（本 PR）：登入畫面「先看看範例旅程」→ `?demo=1`，由 `index.html` 最上方的 `document.write` 才載入 `demo.js`（一般使用者不載入）。`demo.js` 提供記憶體版 Realtime Database、假登入（管理員身分的「體驗者」）、東京 3 天 2 夜資料（日期從 7 天後起算）、`demo/` 內的插畫照片；`window.firebase` 被換成假的，所以 `db`／`auth`／`ServerValue` 全走假資料。範例中 `localStorage` 改為記憶體（只帶入風格）、不記 `lastTrip`；`BUNDLED` 在範例為 true；`trip-meta.js` 在範例固定用旅程代碼 `demo`。上傳照片改為本機預覽（`uploadToImgbb` 被覆寫）；記帳與花絮暫時顯示「即將開放」（`openLedger`／`openHighlights`／`loadHL` 被覆寫，第二個 PR 補上）；第一次進入自動開教學；抽屜隱藏切換旅程、改名、改密碼、綁定 Google、管理員區塊。**新增會直接連 Firebase 或 `firebase.` 的程式時要確認範例模式不會誤連**。另修正日期列與逐時天氣視窗寫死 `11/` 的錯誤。
 
 **待清理**
 - 備份檔 `jp-tottori-default-rtdb-export.json` 請另存雲端硬碟或電腦，勿只留手機。
@@ -140,7 +142,7 @@
 **候選待辦（尚未開始，使用者決定順序；主頁改版已決定先不做）**
 2. 記帳快捷鍵（其他分頁的「＋記一筆」，需先排好右側「宿、餐」浮動按鈕與底部儲存鈕的位置）。
 3. 記住風格與旅程（帳號層級）：風格存新節點（只有本人可讀寫，需貼規則到後台），旅程用 `user_trips` 的時間取最新；優先順序為網址 > 本機記錄 > 帳號記錄。目前風格（`lgStyle`）與上次旅程（`lastTrip`）只存在本機 `localStorage`。
-4. 範例旅程（未登入試玩）：登入畫面加「先看看範例旅程」，用前端的記憶體假資料庫取代 `db`／`adminDb`／`createDb` 等入口，操作不儲存、不連 Firebase、不開放上傳照片；用虛構旅程資料，不用鳥取。第一階段做行程、餐食、地圖、清單與提醒，記帳放第二階段。
+4. 範例旅程第二個 PR：範例的記帳（固定匯率）、花絮、照片操作（照片仍維持 ImgBB，不改存資料庫；已評估過，目前不動）。
 5. 第 4 階段：旅程的完整備份與還原、封存、整趟刪除（建議在下一趟旅行出發前完成）。
 6. 深色模式（先只做和風；每種風格各有大量固定色碼，需全面覆蓋，風險高）；3d 幣別參數化（有旅程需要其他幣別時再做）。
 
