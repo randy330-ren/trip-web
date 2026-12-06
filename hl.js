@@ -70,7 +70,8 @@
             t.onerror = t.onabort = () => rej(t.error || new Error('本機暫存失敗'));
         }));
     }
-    const qPut = (rec) => qTx('readwrite', st => st.put(rec));
+    const DQ = window.DEMO_ON ? new Map() : null; // 範例模式的上傳佇列只放記憶體
+    const qPut = (rec) => (DQ ? (DQ.set(rec.id, rec), Promise.resolve()) : qTx('readwrite', st => st.put(rec)));
     const errName = (e) => (e && (e.name || e.message)) ? String(e.name || e.message).slice(0, 60) : '未知錯誤';
     async function qSave(rec) {
         try { await qPut(rec); return; } catch (e1) {
@@ -81,9 +82,9 @@
         }
     }
     const recBlob = (r) => (r && (r.blob || (r.buf ? new Blob([r.buf], { type: r.type || 'image/jpeg' }) : null)));
-    const qDel = (id) => qTx('readwrite', st => st.delete(id));
-    const qMine = (uid) => (uid ? qTx('readonly', st => st.index('uid').getAll(uid)) : Promise.resolve([]));
-    const qTries = (id, n) => qTx('readwrite', st => { const g = st.get(id); g.onsuccess = () => { const r = g.result; if (r) { r.tries = n; st.put(r); } }; return g; });
+    const qDel = (id) => (DQ ? (DQ.delete(id), Promise.resolve()) : qTx('readwrite', st => st.delete(id)));
+    const qMine = (uid) => (DQ ? Promise.resolve([...DQ.values()].filter(r => r.uid === uid)) : uid ? qTx('readonly', st => st.index('uid').getAll(uid)) : Promise.resolve([]));
+    const qTries = (id, n) => DQ ? (DQ.has(id) && (DQ.get(id).tries = n), Promise.resolve()) : qTx('readwrite', st => { const g = st.get(id); g.onsuccess = () => { const r = g.result; if (r) { r.tries = n; st.put(r); } }; return g; });
     const qSafe = (p) => p.catch(() => null);
     const qid = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -1096,6 +1097,7 @@
         return { url: j.secure_url, thumb: j.secure_url.replace('/image/upload/', '/image/upload/c_fill,w_480,h_480,q_auto,f_auto/'), del: '' };
     }
     async function doUpload(blob, onp, onHost) {
+        if (window.DEMO_ON) { const u = URL.createObjectURL(blob); onp(100); return { url: u, thumb: u, del: '' }; } // 範例：只做本機預覽，不上傳
         let r = null, err1 = '', soft1 = false;
         if (!cldOnly()) {
             onHost('ibb');

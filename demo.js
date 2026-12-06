@@ -80,10 +80,10 @@
     const ok = () => Promise.resolve();
     const PUSH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
     let lastT = 0, seq = 0;
+    const timeKey = (t) => { let a = ''; for (let i = 0; i < 8; i++) { a = PUSH[t % 64] + a; t = Math.floor(t / 64); } return a; };
     const pushId = () => {
-        let t = Date.now(); if (t === lastT) seq++; else { lastT = t; seq = 0; }
-        let a = ''; for (let i = 0; i < 8; i++) { a = PUSH[t % 64] + a; t = Math.floor(t / 64); }
-        return a + String(seq).padStart(4, '0') + Array.from({ length: 8 }, () => PUSH[Math.floor(Math.random() * 64)]).join('');
+        const t = Date.now(); if (t === lastT) seq++; else { lastT = t; seq = 0; }
+        return timeKey(t) + String(seq).padStart(4, '0') + Array.from({ length: 8 }, () => PUSH[Math.floor(Math.random() * 64)]).join('');
     };
 
     function mkRef(s, q) {
@@ -216,7 +216,53 @@
         buys: { b1: { text: '藥妝店：眼藥水、面膜', author: '小美', uid: 'demo-u2' }, b2: { text: '東京香蕉（送同事）', author: '小明', uid: 'demo-u1' } },
         trip_notes: { n1: { text: '行李只帶一個登機箱，回程才有空間買東西。' } }
     };
+    // ---------- 記帳（日圓為主，固定匯率 1 JPY = 0.215 TWD；分攤已用記帳模組算好）----------
+    const LG = {"x01":{"title":"西瓜卡儲值","amount":6000,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":1290,"d":0,"pay":"card","payer":"p2","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":2000,"b":430},"p2":{"o":2000,"b":430},"p3":{"o":2000,"b":430}},"seed":0,"cat":"交通","note":""},"x02":{"title":"淺草・雷門天丼 ×3","amount":5400,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":1161,"d":0,"pay":"cash","payer":"p1","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":1800,"b":387},"p2":{"o":1800,"b":387},"p3":{"o":1800,"b":387}},"seed":1,"cat":"餐飲","note":""},"x03":{"title":"晴空塔門票","amount":6300,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":1355,"d":0,"pay":"card","payer":"p3","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":2100,"b":452},"p2":{"o":2100,"b":451},"p3":{"o":2100,"b":452}},"seed":2,"cat":"門票","note":""},"x04":{"title":"新宿・思出橫丁燒鳥","amount":7800,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":1677,"d":0,"pay":"card","payer":"p2","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":2600,"b":559},"p2":{"o":2600,"b":559},"p3":{"o":2600,"b":559}},"seed":3,"cat":"餐飲","note":""},"x05":{"title":"飯店住宿 2 晚","amount":36000,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":7740,"d":0,"pay":"card","payer":"p1","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":12000,"b":2580},"p2":{"o":12000,"b":2580},"p3":{"o":12000,"b":2580}},"seed":4,"cat":"住宿","note":""},"x06":{"title":"SHIBUYA SKY 門票","amount":4000,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":860,"d":1,"pay":"card","payer":"p3","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":2000,"b":430},"p3":{"o":2000,"b":430}},"seed":5,"cat":"門票","note":""},"x07":{"title":"原宿・可麗餅","amount":2400,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":516,"d":1,"pay":"cash","payer":"p2","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":800,"b":172},"p2":{"o":800,"b":172},"p3":{"o":800,"b":172}},"seed":6,"cat":"餐飲","note":""},"x08":{"title":"澀谷拉麵晚餐","amount":4200,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":903,"d":1,"pay":"cash","payer":"p1","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":1400,"b":301},"p2":{"o":1400,"b":301},"p3":{"o":1400,"b":301}},"seed":7,"cat":"餐飲","note":""},"x09":{"title":"築地早餐","amount":3600,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":774,"d":2,"pay":"cash","payer":"p3","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":1200,"b":258},"p2":{"o":1200,"b":258},"p3":{"o":1200,"b":258}},"seed":8,"cat":"餐飲","note":""},"x10":{"title":"藥妝店採買","amount":8800,"cur":"JPY","dec":0,"rate":"0.215","rateRef":"table:JPY@1","base":"TWD","baseAmt":1892,"d":2,"pay":"card","payer":"p2","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p2":{"o":4400,"b":946},"p3":{"o":4400,"b":946}},"seed":9,"cat":"購物","note":""},"x11":{"title":"機場接送預約","amount":1200,"cur":"TWD","dec":0,"rate":"1","rateRef":"base","base":"TWD","baseAmt":1200,"d":0,"pay":"card","payer":"p1","mode":"equal","unit":null,"parts":null,"rf":null,"shares":{"p1":{"o":400,"b":400},"p2":{"o":400,"b":400},"p3":{"o":400,"b":400}},"seed":10,"cat":"交通","note":""}};
+    const ymd = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    const pUid = { p1: UID, p2: 'demo-u1', p3: 'demo-u2' }, pName = { p1: '體驗者', p2: '小明', p3: '小美' };
+    const expenses = {};
+    Object.keys(LG).forEach((id, i, a) => {
+        const e = Object.assign({}, LG[id]), di = e.d; delete e.d;
+        if (e.rateRef.indexOf('table:') === 0) e.rateRef = 'table:' + e.cur + '@' + now0;
+        expenses[id] = Object.assign(e, { date: ymd(D[di]), by: pUid[e.payer], byName: pName[e.payer], ts: now0 - (a.length - i) * 36e5, updBy: pUid[e.payer], updName: pName[e.payer], uts: now0 - (a.length - i) * 36e5 });
+    });
+    seed.ledger = {
+        people: { p1: { name: pName.p1, active: true, ts: now0 - 1e7, uid: UID }, p2: { name: pName.p2, active: true, ts: now0 - 9e6 }, p3: { name: pName.p3, active: true, ts: now0 - 8e6 } },
+        expenses, rates: { JPY: { rate: '0.215', dec: 0, src: 'manual', ts: now0, by: '管理員' } }, migr: { tails1: { n: 0, by: UID, ts: now0 } }
+    };
+
+    // ---------- 花絮 ----------
+    const hlAt = (di, h, k) => timeKey(D[di].getTime() + h * 36e5) + 'dm' + String(k).padStart(10, '0');
+    const HLP = [
+        [0, 10, 'ph-asakusa', '雷門前人潮好多，先拍一張！', 'demo-u1', '小明', ['e1', 'e2'], ['這張構圖不錯', '燈籠超大']],
+        [0, 18, 'ph-skytree', '晴空塔日落，這個時間上來剛剛好', 'demo-u2', '小美', ['e2', 'e5'], ['好美！']],
+        [1, 9, 'ph-meiji', '早上的明治神宮好安靜', 'demo-u2', '小美', ['e1'], []],
+        [1, 19, 'ph-shibuya', '澀谷夜景，十字路口人超多', 'demo-u1', '小明', ['e6', 'e3'], ['下次也要來']],
+        [2, 8, 'ph-tsukiji', '現烤玉子燒，一口吃掉', UID, '體驗者', ['e1', 'e4'], ['看起來好好吃']],
+        [2, 11, 'ph-ginza', '銀座街景，散步剛剛好', 'demo-u1', '小明', ['e1'], []]
+    ];
+    const emo = ['👍', '❤️', '😂', '😮', '🥹', '🔥'];
+    seed.settings.hl_emojis = Object.fromEntries(emo.map((e, i) => ['e' + (i + 1), { e, o: i }]));
+    seed.highlights = {}; seed.hl_react = {}; seed.hl_rts = {}; seed.hl_comments = {};
+    const voters = [UID, 'demo-u1', 'demo-u2'], names = { [UID]: '體驗者', 'demo-u1': '小明', 'demo-u2': '小美' };
+    HLP.forEach(([di, h, f, cap, uid, author, rx, cm], k) => {
+        const day = 'd' + (di + 1), id = hlAt(di, h, k), t = D[di].getTime() + h * 36e5;
+        (seed.highlights[day] = seed.highlights[day] || {})[id] = { url: 'demo/' + f + '.svg', thumb: 'demo/' + f + '.svg', caption: cap, author, uid };
+        const who = voters.filter((v) => v !== uid);
+        seed.hl_react[day] = seed.hl_react[day] || {}; seed.hl_rts[day] = seed.hl_rts[day] || {}; seed.hl_comments[day] = seed.hl_comments[day] || {};
+        seed.hl_react[day][id] = {}; seed.hl_rts[day][id] = {};
+        rx.forEach((e, i) => { const v = who[i % who.length]; seed.hl_react[day][id][v] = e; seed.hl_rts[day][id][v] = t + (i + 1) * 6e4; });
+        if (cm.length) seed.hl_comments[day][id] = Object.fromEntries(cm.map((x, i) => { const v = who[i % who.length]; return [timeKey(t + (i + 2) * 6e4) + 'dm' + String(i).padStart(10, '0'), { uid: v, name: names[v], text: x, ts: t + (i + 2) * 6e4 }]; }));
+    });
     setAt(['trips', 'demo'], seed);
+
+    // 匯率參考資料也用固定值（1 TWD = 4.65 JPY），不連外部服務
+    const realFetch = g.fetch.bind(g);
+    g.fetch = (u, o) => {
+        if (!/currency-api|er-api\.com/.test(String(u))) return realFetch(u, o);
+        const body = /er-api/.test(String(u)) ? { time_last_update_unix: Math.floor(Date.now() / 1000), rates: { TWD: 1, JPY: 4.65, USD: 0.031, KRW: 43.3 } } : { date: ymd(now), twd: { jpy: 4.65, usd: 0.031, krw: 43.3 } };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    };
 
     // ---------- 畫面調整（等主程式載入完成後再套用） ----------
     const css = document.createElement('style');
@@ -226,16 +272,11 @@
     document.head.appendChild(css);
     const exit = () => { g.location.href = g.location.pathname; };
     g.exitDemo = exit;
-    const soon = (what) => () => { (g.notify || g.alert)('範例模式的「' + what + '」功能即將開放。'); };
     g.addEventListener('load', () => {
         const wrap = document.getElementById('sticky-wrapper');
         if (wrap) wrap.insertAdjacentHTML('afterbegin', '<div id="demo-bar"><span>🧪 範例模式：操作不會儲存，重新整理會恢復原狀</span><button type="button" onclick="exitDemo()">離開範例</button></div>');
         const out = document.querySelector('#drawer .dr-out'); if (out) out.textContent = '離開範例';
         g.logoutMember = exit;
-        const hold = (id, name) => { const r = document.getElementById(id); if (r) r.innerHTML = '<div class="card p-5 text-xs text-gray-500 text-center">🚧 範例的' + name + '即將開放，敬請期待。</div>'; };
-        g.openLedger = () => hold('ledger-root', '記帳');
-        g.openHighlights = () => hold('hl-root', '花絮');
-        g.loadHL = () => new Promise(() => { });
         // 範例不上傳到圖床：選好的照片只存在這次瀏覽的記憶體
         g.uploadToImgbb = async (file) => { const u = URL.createObjectURL(await g.resizeImage(file)); return { url: u, thumb: u, del: '' }; };
         // 第一次進範例自動開教學
