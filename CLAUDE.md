@@ -133,11 +133,12 @@
 
 - ✅ 登入體驗（PR #66，已合併）：邀請連結 `SITE_URL/?trip=代碼#invite=邀請碼`，開啟後邀請碼存進 `sessionStorage.invite_{旅程}` 並從網址列清除，自動帶入登入視窗與加入畫面，成員確認／加入成功後清除。管理員視窗與建立完成畫面並列「分享連結」與「含邀請碼連結＋QR」（`inviteBlock`／`toggleQr`，套件 `qrcode.js` 為 qrcode-generator 壓縮版，開啟 QR 時才載入）。密碼錯誤提示加上 Google 登入說明。不需改規則。
 
-- ✅ 範例旅程第一階段（PR #67，已合併）：登入畫面「先看看範例旅程」→ `?demo=1`，由 `index.html` 最上方的 `document.write` 才載入 `demo.js`（一般使用者不載入）。`demo.js` 提供記憶體版 Realtime Database、假登入（管理員身分的「體驗者」）、東京 3 天 2 夜資料（日期從 7 天後起算）、`demo/` 內的插畫照片；`window.firebase` 被換成假的，所以 `db`／`auth`／`ServerValue` 全走假資料。範例中 `localStorage` 改為記憶體（只帶入風格）、不記 `lastTrip`；`BUNDLED` 在範例為 true；`trip-meta.js` 在範例固定用旅程代碼 `demo`。上傳照片改為本機預覽（`uploadToImgbb` 被覆寫）；記帳與花絮暫時顯示「即將開放」（`openLedger`／`openHighlights`／`loadHL` 被覆寫，第二個 PR 補上）；第一次進入自動開教學；抽屜隱藏切換旅程、改名、改密碼、綁定 Google、管理員區塊。**新增會直接連 Firebase 或 `firebase.` 的程式時要確認範例模式不會誤連**。另修正日期列與逐時天氣視窗寫死 `11/` 的錯誤。
+- ✅ 範例旅程第一階段（PR #67，已合併）：登入畫面「先看看範例旅程」→ `?demo=1`，由 `index.html` 最上方的 `document.write` 才載入 `demo.js`（一般使用者不載入）。`demo.js` 提供記憶體版 Realtime Database、假登入（管理員身分的「體驗者」）、東京 3 天 2 夜資料（日期從 7 天後起算）、`demo/` 內的插畫照片；`window.firebase` 被換成假的，所以 `db`／`auth`／`ServerValue` 全走假資料。範例中 `localStorage` 改為記憶體（只帶入風格）、不記 `lastTrip`；`BUNDLED` 在範例為 true；`trip-meta.js` 在範例固定用旅程代碼 `demo`。上傳照片改為本機預覽（`uploadToImgbb` 被覆寫）；第一次進入自動開教學；抽屜隱藏切換旅程、改名、改密碼、綁定 Google、管理員區塊。**新增會直接連 Firebase 或 `firebase.` 的程式時要確認範例模式不會誤連**。另修正日期列與逐時天氣視窗寫死 `11/` 的錯誤。
 
-- 🟡 範例旅程第二階段（本 PR）：`demo.js` 新增記帳（3 位成員 `p1～p3`、`LG` 內 11 筆支出，分攤用 `LedgerCore.computeSplit` 預先算好；固定匯率 1 JPY = 0.215 TWD；`fetch` 對匯率網址回固定值）與花絮（6 則照片＋表情＋留言，`settings/hl_emojis` 預先寫入）。`hl.js` 在範例模式下：上傳佇列改存記憶體 `DQ`、`doUpload` 改為本機預覽；因此 `HL_V` 升為 17。移除第一階段的「即將開放」佔位。**之後新增外部連線（`fetch`／`XMLHttpRequest`）或本機 IndexedDB 時，要確認範例模式有攔截。**
+- ✅ 範例旅程第二階段（PR #68，已合併）：`demo.js` 新增記帳（3 位成員 `p1～p3`、`LG` 內 11 筆支出，分攤用 `LedgerCore.computeSplit` 預先算好；固定匯率 1 JPY = 0.215 TWD；`fetch` 對匯率網址回固定值）與花絮（6 則照片＋表情＋留言，`settings/hl_emojis` 預先寫入）。`hl.js` 在範例模式下：上傳佇列改存記憶體 `DQ`、`doUpload` 改為本機預覽；因此 `HL_V` 升為 17。範例資料的日期、支出日期皆從「7 天後」動態起算。**之後新增外部連線（`fetch`／`XMLHttpRequest`）或本機 IndexedDB 時，要確認範例模式有攔截。**
 
 **待清理**
+- **Google 登入的授權網域**：Firebase Authentication → Settings → Authorized domains 需有 `trip-gether.web.app`（換網址後曾出現 `auth/unauthorized-domain`；使用者是否已加入待確認）。
 - 備份檔 `jp-tottori-default-rtdb-export.json` 請另存雲端硬碟或電腦，勿只留手機。
 - 請朋友刪除舊的主畫面圖示後重新加入，才會看到「途gether」名稱與新圖示。
 
@@ -148,4 +149,4 @@
 5. 第 4 階段：旅程的完整備份與還原、封存、整趟刪除（建議在下一趟旅行出發前完成）。
 6. 深色模式（先只做和風；每種風格各有大量固定色碼，需全面覆蓋，風險高）；3d 幣別參數化（有旅程需要其他幣別時再做）。
 
-**下一步建議順序**：先實測 Google 登入（舊帳號登入→綁定→登出→用 Google 登入→改名；另一個瀏覽器測新朋友與「我有舊帳號」取消流程）與新旅程建立／匯入 → 候選待辦 1～4 依需求挑選 → 第 4 階段備份與封存 → 其餘。
+**下一步建議順序**：先確認 Google 授權網域，並在正式站實測 Google 登入（舊帳號登入→綁定→登出→用 Google 登入→改名；另一個瀏覽器測新朋友與「我有舊帳號」取消流程）、邀請連結＋QR、範例旅程（記帳、花絮）與新旅程建立／匯入 → 候選待辦 2、3 依需求挑選 → 第 4 階段備份與封存 → 其餘。
