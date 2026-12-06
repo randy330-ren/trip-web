@@ -93,6 +93,7 @@
     const has = (id) => Object.prototype.hasOwnProperty.call(TRIPS, id);
     const fromUrl = (location.search.match(/[?&]trip=([^&#]*)/) || [])[1];
     const demo = !!g.DEMO_ON;
+    const auto = !demo && !ID_RE.test(fromUrl || '') && !ID_RE.test(ls('lastTrip') || '');
     const id = demo ? 'demo' : [fromUrl, ls('lastTrip'), 'tottori'].find((x) => x && ID_RE.test(x));
 
     // 從資料庫讀回來的資料可能缺空陣列（資料庫不存空陣列），補齊後才使用
@@ -211,6 +212,7 @@
 
     g.TRIPS = TRIPS;
     g.TRIP = T;
+    g.TRIP_AUTO = auto;
     g.TRIP_NS = id === 'tottori' ? '' : id + ':';
     g.tripRender = { days: daysHtml, food: foodHtml, header: applyHeader, normalize, validate, blank, canon, example: EXAMPLE, prompt: PROMPT };
 })(typeof window !== 'undefined' ? window : globalThis);

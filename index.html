@@ -1338,7 +1338,7 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const TRIP_ID = TRIP.id;
         const BUNDLED = Object.prototype.hasOwnProperty.call(TRIPS, TRIP_ID) || !!window.DEMO_ON;
-        const tripDb = (d) => ({ ref: (p) => (!p ? d.ref('trips/' + TRIP_ID) : /^(\.info|secrets|user_trips)(\/|$)/.test(p) ? d.ref(p) : d.ref('trips/' + TRIP_ID + '/' + p)) });
+        const tripDb = (d) => ({ ref: (p) => (!p ? d.ref('trips/' + TRIP_ID) : /^(\.info|secrets|user_trips|user_prefs)(\/|$)/.test(p) ? d.ref(p) : d.ref('trips/' + TRIP_ID + '/' + p)) });
         const db = tripDb(firebase.database());
         const auth = firebase.auth();
         const adminDb = db;
@@ -1646,8 +1646,25 @@
         window.pickLgStyle = (k) => {
             k = applyLgStyle(k);
             try { localStorage.setItem('lgStyle', k); } catch (e) { }
+            const u = auth.currentUser;
+            if (u && !window.DEMO_ON) db.ref('user_prefs/' + u.uid + '/style').set(k).catch(() => { });
             renderStylePicker();
         };
+        // 登入後：本機沒有風格記錄就用帳號的；沒有網址與本機旅程記錄時，開最近用過的旅程
+        async function syncAccountPrefs(user) {
+            if (window.DEMO_ON) return;
+            try {
+                if (!localStorage.getItem('lgStyle')) {
+                    const s = (await db.ref('user_prefs/' + user.uid + '/style').once('value')).val();
+                    if (auth.currentUser === user && LG_STYLES[s]) { applyLgStyle(s); localStorage.setItem('lgStyle', s); }
+                }
+                if (window.TRIP_AUTO && !getInvite()) {
+                    const list = (await db.ref('user_trips/' + user.uid).once('value')).val() || {};
+                    const top = Object.entries(list).sort((a, b) => ((b[1] && b[1].ts) || 0) - ((a[1] && a[1].ts) || 0))[0];
+                    if (auth.currentUser === user && top && top[0] !== TRIP_ID && /^[a-z0-9][a-z0-9-]{2,19}$/.test(top[0])) location.replace(location.pathname + '?trip=' + top[0]);
+                }
+            } catch (e) { }
+        }
         { let k = 'jp'; try { k = localStorage.getItem('lgStyle') || 'jp'; } catch (e) { } applyLgStyle(k); }
         const MENU_IDS = ['login-menu'];
         function closeMenus(except) {
@@ -1935,6 +1952,7 @@
         auth.onAuthStateChanged((user) => {
             memberUser = user;
             watchAdmin(user);
+            if (user) syncAccountPrefs(user);
             showGate(!user ? 'login' : (TRIP.placeholder ? 'loading' : ''));
             if (user) {
                 // 先檢查是不是成員，確認後才寫入成員資料（否則本機暫時的寫入會讓檢查誤判）

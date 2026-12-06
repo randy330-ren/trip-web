@@ -298,6 +298,16 @@
         }
       }
     },
+    "user_prefs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "style": {
+          ".validate": "newData.isString() && (newData.val() == 'jp' || newData.val() == 'hand')"
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "creators": {
       "$uid": {
         ".write": "auth != null && auth.uid == $uid && (!newData.exists() || newData.val() == root.child('config/createPw').val())",
